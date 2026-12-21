@@ -1,0 +1,77 @@
+[
+  {
+    "iteration": 1,
+    "timestamp": "2026-12-20T13:27:59.230Z",
+    "build_id": "demo_build_v1",
+    "parent_build_id": null,
+    "hypothesis": "Baseline playtest capture of initial Neon Runner prototype.",
+    "root_cause_targeted": "toxic_spike",
+    "changes_made": [
+      "Recorded initial prototype telemetry (unfair 60ms spike trap, flat high tempo, reskinned clones)."
+    ],
+    "what_if_verified": false,
+    "verdict": "BASELINE",
+    "telemetry_status": "VALID",
+    "scores_by_persona": {
+      "novice": 18.2,
+      "balanced": 47.2,
+      "hardcore": 55.3,
+      "explorer": 35
+    },
+    "pareto_deltas": {}
+  },
+  {
+    "iteration": 2,
+    "timestamp": "2026-12-20T13:27:59.230Z",
+    "build_id": "demo_build_v2",
+    "parent_build_id": "demo_build_v1",
+    "hypothesis": "Eliminate unfair toxic_spike spikes (420ms telegraph) and add sawtooth breather valleys (What-If verdict: PARETO_IMPROVEMENT).",
+    "root_cause_targeted": "toxic_spike",
+    "changes_made": [
+      "Increased hazard telegraph window from 60ms to 420ms (agency_coherence 0.14 -> 0.92)",
+      "Replaced flat 0.84 tempo grind with 14s sawtooth tension-release breather valleys"
+    ],
+    "what_if_verified": true,
+    "verdict": "PARETO_IMPROVEMENT",
+    "telemetry_status": "VALID",
+    "scores_by_persona": {
+      "novice": 54.2,
+      "balanced": 75.8,
+      "hardcore": 75.5,
+      "explorer": 71.2
+    },
+    "pareto_deltas": {
+      "novice": 36,
+      "balanced": 28.6,
+      "hardcore": 20.2,
+      "explorer": 36.2
+    }
+  },
+  {
+    "iteration": 3,
+    "timestamp": "2026-12-20T13:27:59.230Z",
+    "build_id": "demo_build_v3",
+    "parent_build_id": "demo_build_v2",
+    "hypothesis": "Replace reskinned ice/snow/frost clones caught by FlyBloom with distinct mechanical verbs and add a fair clutch climax (What-If verdict: PARETO_IMPROVEMENT).",
+    "root_cause_targeted": "reskin_habituation",
+    "changes_made": [
+      "Replaced 3 cosmetically reskinned gap clones with distinct wall_run, grapple_swing, laser_gate, rail_boost verbs",
+      "Added fair 2-step Warden clutch climax + breakthrough catharsis ending (Peak-End lift)"
+    ],
+    "what_if_verified": true,
+    "verdict": "PARETO_IMPROVEMENT",
+    "telemetry_status": "VALID",
+    "scores_by_persona": {
+      "novice": 58.5,
+      "balanced": 79.2,
+      "hardcore": 77.9,
+      "explorer": 75.7
+    },
+    "pareto_deltas": {
+      "novice": 4.3,
+      "balanced": 3.4,
+      "hardcore": 2.4,
+      "explorer": 4.5
+    }
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "funsim-analyzer": {
+      "command": "python3",
+      "args": ["funsim_mcp/mcp_server.py", "serve"],
+      "env": {
+        "FUNSIM_SESSIONS_DIR": "./sessions"
+      }
+    }
+  }
+}

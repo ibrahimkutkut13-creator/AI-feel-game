@@ -1,0 +1,6 @@
+{
+  "name": "FunSim v2.0",
+  "description": "Neuro-dynamical game fun and pacing simulator with FlyBloom novelty, Basal Ganglia Go/No-Go channels, Locus Coeruleus arousal decomposition, counterfactual causal attribution, What-If Pareto lab, and 2-AFC Bradley-Terry calibration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
