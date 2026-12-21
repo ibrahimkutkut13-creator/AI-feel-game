@@ -390,7 +390,142 @@ export function makeSyntheticPulseFarming(): TelemetryRecord[] {
   return recs;
 }
 
+export function makeJuicyCombat(): TelemetryRecord[] {
+  const recs: TelemetryRecord[] = [];
+  const strikes: Array<[string, number, number, number]> = [
+    ['heavy_slash', 0.84, 0.85, 0.72],
+    ['parry_riposte', 0.9, 0.92, 0.82],
+    ['dash_cleave', 0.78, 0.8, 0.68],
+    ['breaker_slam', 0.92, 0.94, 0.84],
+  ];
+  let idx = 0;
+  for (let s = 0; s < 72; s++) {
+    const t = s * 0.5;
+    const inValley = t >= 14.0 && t < 20.0;
+    recs.push({
+      kind: 'sample',
+      t,
+      zone: inValley ? 'sanctum_breather' : 'crimson_courtyard',
+      tempo: inValley ? 0.24 : 0.72,
+      threat: inValley ? 0.06 : 0.56,
+      input_rate: inValley ? 0.22 : 0.78,
+      fps: 60,
+      frame_jitter_ms: 1.2,
+      input_latency_ms: 22,
+      anim_smoothness: 0.92,
+      visual_clarity: 0.88,
+      vfx_clutter: inValley ? 0.08 : 0.22,
+      art_cohesion: 0.88,
+      music_energy: inValley ? 0.22 : 0.72,
+      audio_clarity: 0.9,
+    });
+    if (!inValley && s > 0 && s % 6 === 0) {
+      const [mech, inten, outc, diff] = strikes[idx % strikes.length];
+      recs.push({
+        kind: 'event',
+        t,
+        zone: 'crimson_courtyard',
+        type: 'challenge_win',
+        mechanic: mech,
+        intensity: inten,
+        outcome: outc,
+        difficulty: diff,
+        agency_coherence: 0.94,
+        hitstop_ms: 52,
+        camera_impulse: 0.36,
+        vfx_intensity: 0.84,
+        audio_punch: 0.9,
+        av_sync_ms: 14,
+        haptic_kick: 0.65,
+      });
+      idx += 1;
+    }
+  }
+  return recs;
+}
+
+export function makeDryPrototype(): TelemetryRecord[] {
+  return makeJuicyCombat().map((r) =>
+    r.kind === 'sample'
+      ? {
+          ...r,
+          fps: 60,
+          frame_jitter_ms: 1.2,
+          input_latency_ms: 24,
+          anim_smoothness: 0.52,
+          visual_clarity: 0.54,
+          vfx_clutter: 0.05,
+          art_cohesion: 0.28,
+          music_energy: 0.0,
+          audio_clarity: 0.58,
+        }
+      : {
+          ...r,
+          hitstop_ms: 0,
+          camera_impulse: 0.0,
+          vfx_intensity: 0.05,
+          audio_punch: 0.08,
+          av_sync_ms: 18,
+          haptic_kick: 0.0,
+        }
+  );
+}
+
+export function makeVisualSoupLag(): TelemetryRecord[] {
+  return makeJuicyCombat().map((r) =>
+    r.kind === 'sample'
+      ? {
+          ...r,
+          fps: 24,
+          frame_jitter_ms: 14.5,
+          input_latency_ms: 138,
+          anim_smoothness: 0.32,
+          visual_clarity: 0.22,
+          vfx_clutter: 0.9,
+          art_cohesion: 0.28,
+          music_energy: 0.14,
+          audio_clarity: 0.35,
+        }
+      : {
+          ...r,
+          hitstop_ms: 48,
+          camera_impulse: 0.96,
+          vfx_intensity: 0.95,
+          audio_punch: 0.85,
+          av_sync_ms: 215,
+          haptic_kick: 0.5,
+        }
+  );
+}
+
 export const SCENARIOS: ScenarioDefinition[] = [
+  {
+    key: 'juicy_combat',
+    label: 'Circuit #8: Juicy AAA Combat',
+    labelAr: 'الدائرة 8: قتال عالي الثقل والـ Juice',
+    category: 'healthy',
+    description: 'Synchronized 52ms hitstop, 0.90 transient punch, 60fps fluency, clean figure-ground clarity, and adaptive music.',
+    descriptionAr: 'توقف لحظي متزامن 52ms، صوت ضربة قوي 0.90، سلاسة 60 إطار، وضوح بصري عالٍ وموسيقى متفاعلة.',
+    build: makeJuicyCombat,
+  },
+  {
+    key: 'dry_prototype',
+    label: 'Circuit #8: Dry Flat Prototype',
+    labelAr: 'الدائرة 8: نموذج أولي جاف بلا إحساس',
+    category: 'failure',
+    description: 'Identical combat math as Juicy AAA, but zero hitstop, weak SFX, flat grey-box contrast, and silent music.',
+    descriptionAr: 'نفس ميكانيكيات القتال تماماً لكن بلا Hitstop ولا صوت ضربة قوي ولا تماسك فني.',
+    build: makeDryPrototype,
+  },
+  {
+    key: 'visual_soup_lag',
+    label: 'Circuit #8: Visual Soup & Input Lag',
+    labelAr: 'الدائرة 8: فوضى المؤثرات وتقطيع الإدخال',
+    category: 'failure',
+    description: '24fps stutter, 138ms input latency, 90% VFX clutter crowding, 215ms A/V desync, and nauseating camera shake.',
+    descriptionAr: 'تقطيع 24 إطار، تأخير 138ms، فوضى مؤثرات 90% وعدم تزامن صوتي-بصري 215ms.',
+    build: makeVisualSoupLag,
+  },
   {
     key: 'toxic_injection',
     label: 'Toxic Spike Injection',
@@ -857,6 +992,68 @@ function runAffectiveInvariants(sim: FunSimulator): InvariantTestResult[] {
   const burnQuit = exp15Burn.emotional_summary.peak_quit_urge;
   const pass15 = sawFlow >= 0.55 && sawQuit < 0.2 && sawPalette >= 3 && burnQuit >= 0.65;
 
+  // --- FunSim v4.0 Circuit #8 Sensory Craft & Kinesthetic Juice Invariants (#16 - #20) ---
+  const juicyRecs = makeJuicyCombat();
+  const dryRecs = makeDryPrototype();
+  const expJuicy = soma.analyzeExperience(juicyRecs, 'balanced');
+  const expDry = soma.analyzeExperience(dryRecs, 'balanced');
+
+  // 16: Dry Cube vs Juicy Hit (Stein-Stanford Multisensory Superadditivity)
+  const juicyCrunch = expJuicy.emotional_summary.emotion_peaks.visceral_crunch;
+  const dryCrunch = expDry.emotional_summary.emotion_peaks.visceral_crunch;
+  const pass16 =
+    juicyCrunch >= 0.65 &&
+    dryCrunch <= 0.15 &&
+    expJuicy.sensory_summary.sensory_verdict === 'AAA_JUICE' &&
+    expDry.sensory_summary.sensory_verdict === 'FLAT_DRY' &&
+    expJuicy.sensory_summary.sensory_adjusted_fun > expDry.sensory_summary.sensory_adjusted_fun + 6.0;
+
+  // 17: Temporal Binding Window (14ms Synced vs 220ms Desynced A/V)
+  const desyncRecs = juicyRecs.map((r) => (r.kind === 'event' ? { ...r, av_sync_ms: 220 } : r));
+  const expDesync = soma.analyzeExperience(desyncRecs, 'balanced');
+  const desyncCrunch = expDesync.emotional_summary.emotion_peaks.visceral_crunch;
+  const desyncFriction = expDesync.emotional_summary.emotion_peaks.sensory_friction;
+  const pass17 = juicyCrunch > desyncCrunch + 0.45 && desyncFriction >= 0.55;
+
+  // 18: Visual Soup / Pelli Crowding Trap
+  const soupRecs = juicyRecs.map((r) =>
+    r.kind === 'sample' ? { ...r, vfx_clutter: 0.9, visual_clarity: 0.22 } : r
+  );
+  const expSoup = soma.analyzeExperience(soupRecs, 'balanced');
+  const soupCrowding = expSoup.sensory_summary.peak_visual_crowding;
+  const soupFriction = expSoup.emotional_summary.emotion_peaks.sensory_friction;
+  const soupCrunch = expSoup.emotional_summary.emotion_peaks.visceral_crunch;
+  const pass18 =
+    soupCrowding >= 0.7 && soupFriction >= 0.6 && soupCrunch < juicyCrunch - 0.35;
+
+  // 19: Input Latency & Frame-Stutter Mud vs 60fps Fluency
+  const lagRecs = juicyRecs.map((r) =>
+    r.kind === 'sample'
+      ? { ...r, fps: 24, frame_jitter_ms: 15.0, input_latency_ms: 145, anim_smoothness: 0.3 }
+      : r
+  );
+  const expLag = soma.analyzeExperience(lagRecs, 'balanced');
+  const lagFluency = expLag.sensory_summary.mean_kinesthetic_fluency;
+  const lagFriction = expLag.emotional_summary.emotion_peaks.sensory_friction;
+  const cleanFlowMean = expJuicy.emotional_summary.emotion_means.flow_locked_in;
+  const lagFlowMean = expLag.emotional_summary.emotion_means.flow_locked_in;
+  const pass19 =
+    lagFluency < 0.35 &&
+    lagFriction >= 0.65 &&
+    cleanFlowMean > lagFlowMean + 0.12 &&
+    expLag.emotional_summary.peak_quit_urge > expJuicy.emotional_summary.peak_quit_urge + 0.15;
+
+  // 20: Art Cohesion & Adaptive Music Resonance -> Aesthetic Immersion
+  const juicyImm = expJuicy.emotional_summary.emotion_peaks.aesthetic_immersion;
+  const juicyImmMean = expJuicy.emotional_summary.emotion_means.aesthetic_immersion;
+  const dryImmMean = expDry.emotional_summary.emotion_means.aesthetic_immersion;
+  const juicyMusic = expJuicy.sensory_summary.mean_music_resonance;
+  const dryMusic = expDry.sensory_summary.mean_music_resonance;
+  const pass20 =
+    juicyImm >= 0.65 &&
+    juicyImmMean > dryImmMean + 0.3 &&
+    juicyMusic > dryMusic + 0.25;
+
   return [
     {
       id: 11,
@@ -889,7 +1086,7 @@ function runAffectiveInvariants(sim: FunSimulator): InvariantTestResult[] {
       circuit: 'Circuit #6: Free Energy (-dFE/dt) + Vagal Tone',
       passed: pass13,
       summary: `Triumph=${peakCath.toFixed(2)} | Vagal HRV ${preHrv.toFixed(1)}ms -> ${postHrv.toFixed(1)}ms (+${(postHrv - preHrv).toFixed(1)}ms)`,
-      scenarioKey: 'fair_boss',
+      scenarioKey: 'fair_struggle',
       metrics: {
         Triumph: peakCath,
         PreHRV: preHrv,
@@ -922,5 +1119,73 @@ function runAffectiveInvariants(sim: FunSimulator): InvariantTestResult[] {
         BurnoutQuit: burnQuit,
       },
     },
+    {
+      id: 16,
+      name: 'Dry Cube vs Juicy Hit (Superadditivity)',
+      circuit: 'Circuit #8: Stein-Stanford + Hitstop',
+      passed: pass16,
+      summary: `Juicy Crunch=${juicyCrunch.toFixed(2)} (${expJuicy.sensory_summary.sensory_verdict}) vs Dry=${dryCrunch.toFixed(2)} (${expDry.sensory_summary.sensory_verdict})`,
+      scenarioKey: 'juicy_combat',
+      metrics: {
+        JuicyCrunch: juicyCrunch,
+        DryCrunch: dryCrunch,
+        AdjustedFunDelta: Number(
+          (expJuicy.sensory_summary.sensory_adjusted_fun - expDry.sensory_summary.sensory_adjusted_fun).toFixed(1)
+        ),
+      },
+    },
+    {
+      id: 17,
+      name: 'Temporal Binding Window (A/V Sync)',
+      circuit: 'Circuit #8: Meredith-Stein TBW',
+      passed: pass17,
+      summary: `14ms Sync Crunch=${juicyCrunch.toFixed(2)} vs 220ms Desync Crunch=${desyncCrunch.toFixed(2)}, Friction=${desyncFriction.toFixed(2)}`,
+      scenarioKey: 'visual_soup_lag',
+      metrics: {
+        SyncedCrunch: juicyCrunch,
+        DesyncCrunch: desyncCrunch,
+        DesyncFriction: desyncFriction,
+      },
+    },
+    {
+      id: 18,
+      name: 'Visual Soup / Pelli Crowding Trap',
+      circuit: 'Circuit #8: Pelli-Rosenholtz Clutter',
+      passed: pass18,
+      summary: `Crowding=${soupCrowding.toFixed(2)}, Friction=${soupFriction.toFixed(2)} | Crunch crushed ${juicyCrunch.toFixed(2)} -> ${soupCrunch.toFixed(2)}`,
+      scenarioKey: 'visual_soup_lag',
+      metrics: {
+        Crowding: soupCrowding,
+        Friction: soupFriction,
+        CrunchDrop: Number((juicyCrunch - soupCrunch).toFixed(2)),
+      },
+    },
+    {
+      id: 19,
+      name: 'Input Lag & Frame Stutter vs 60fps Fluency',
+      circuit: 'Circuit #8: Claypool Motor Fluency',
+      passed: pass19,
+      summary: `Lag Fluency=${lagFluency.toFixed(2)}, Friction=${lagFriction.toFixed(2)} | Flow ${cleanFlowMean.toFixed(2)} -> ${lagFlowMean.toFixed(2)}`,
+      scenarioKey: 'visual_soup_lag',
+      metrics: {
+        LagFluency: lagFluency,
+        LagFriction: lagFriction,
+        LagQuitUrge: expLag.emotional_summary.peak_quit_urge,
+      },
+    },
+    {
+      id: 20,
+      name: 'Art Cohesion & Music Resonance Immersion',
+      circuit: 'Circuit #8: Reber Fluency + Juslin Music',
+      passed: pass20,
+      summary: `Immersion=${juicyImm.toFixed(2)} (Mean ${juicyImmMean.toFixed(2)} vs Dry ${dryImmMean.toFixed(2)}) | Music Sync=${juicyMusic.toFixed(2)}`,
+      scenarioKey: 'juicy_combat',
+      metrics: {
+        PeakImmersion: juicyImm,
+        MusicSync: juicyMusic,
+        DryMusicSync: dryMusic,
+      },
+    },
   ];
 }
+

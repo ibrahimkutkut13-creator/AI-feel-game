@@ -54,7 +54,7 @@ function main() {
   if (!cmd || cmd === '--help' || cmd === '-h') {
     console.log(
       [
-        'FunSim v3.0 AI-Agent CLI (Neuro-Dynamical + SomaEngine Embodied Affect)',
+        'FunSim v4.0 AI-Agent CLI (8-Circuit Neuro-Dynamical, SomaEngine & Circuit #8 Sensory Craft)',
         'Commands:',
         '  analyze <path|sessionId> [--persona novice|balanced|hardcore|explorer]',
         '  embody-replay <path|sessionId> [--persona balanced] [--max-beats 12]',

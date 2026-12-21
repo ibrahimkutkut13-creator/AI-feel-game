@@ -48,7 +48,7 @@ const AGENT_SNIPPETS: Record<
 > = {
   mcp: {
     label: 'MCP (mcp.json)',
-    path: 'mcp.json · Zero-Dependency JSON-RPC 2.0 stdio (FunSim v3.0)',
+    path: 'mcp.json · Zero-Dependency JSON-RPC 2.0 stdio (FunSim v4.0)',
     code: `{
   "mcpServers": {
     "funsim-analyzer": {
@@ -59,98 +59,96 @@ const AGENT_SNIPPETS: Record<
   }
 }
 
-# Exposed MCP Tools (9 tools + 2 prompts, Python 3.9+ stdlib only):
-# 1. embody_session_start(persona, session_id?)        -> Spawn live interoceptive body
-# 2. embody_step(session_id, record)                   -> Feel live HR/HRV, 12 emotions, scars
-# 3. embody_replay_experience(jsonl_path, persona)     -> Relive recorded build beat-by-beat
-# 4. analyze_fun_session(jsonl_path, primary_persona)  -> 7-circuit causal fun & pacing audit
-# 5. compare_game_builds(baseline_jsonl, candidate)    -> 4-persona Pareto Gate
-# 6. inspect_moment(jsonl_path, t_start, t_end)        -> Zoom neuro-dynamical channels
-# 7. simulate_what_if(jsonl_path, modifications)       -> Counterfactual edit test
-# 8. run_invariant_suite()                             -> Verify 15/15 neuro-affective invariants
-# 9. record_loop_iteration(...)                        -> Persist enhance-loop audit history`,
+# Exposed MCP Tools (10 tools + 2 prompts, Python 3.9+ stdlib only):
+# 1.  embody_session_start(persona, session_id?)       -> Spawn live interoceptive & sensory body
+# 2.  embody_step(session_id, record)                  -> Feel HR/HRV, 15 emotions, juice & friction
+# 3.  embody_replay_experience(jsonl_path, persona)    -> Relive recorded build + sensory_summary
+# 4.  probe_sensory_asset(mode, wav_path|pcm|rgba)     -> Real DSP audio_punch & Sobel visual_clarity
+# 5.  analyze_fun_session(jsonl_path, primary_persona) -> Causal fun ΔF & pacing audit
+# 6.  compare_game_builds(baseline_jsonl, candidate)   -> 4-persona Pareto Gate
+# 7.  inspect_moment(jsonl_path, t_start, t_end)       -> Zoom neuro-dynamical channels
+# 8.  simulate_what_if(jsonl_path, modifications)      -> Counterfactual edit test
+# 9.  run_invariant_suite()                            -> Verify 20/20 neuro-affective & sensory invariants
+# 10. record_loop_iteration(...)                       -> Persist enhance-loop audit history`,
   },
   cli: {
     label: 'Agent CLI (Py / Node)',
     path: 'funsim_mcp/mcp_server.py · scripts/funsim-cli.ts',
-    code: `# 1. Verify all 15 neuro-affective & interoceptive invariants
+    code: `# 1. Verify all 20 neuro-affective & Circuit #8 sensory craft invariants
 python3 funsim_mcp/mcp_server.py invariants
 npm run funsim:cli -- invariants
 
-# 2. Relive a game build from the inside (SomaEngine first-person felt beats + scars)
+# 2. Probe a real .wav SFX for Circuit #8 audio_punch & audio_clarity
+python3 funsim_mcp/mcp_server.py probe-wav assets/sfx/heavy_hit.wav
+
+# 3. Relive a game build from the inside (SomaEngine v4.0 felt beats + sensory_summary)
 python3 funsim_mcp/mcp_server.py embody-replay sessions/demo_build_v1.jsonl --persona balanced
 npm run funsim:cli -- embody-replay demo_build_v1 --persona balanced
 
-# 3. Validate a design hypothesis cheaply via What-If BEFORE editing game code
+# 4. Validate a design hypothesis cheaply via What-If BEFORE editing game code
 python3 funsim_mcp/mcp_server.py whatif sessions/demo_build_v1.jsonl \\
   --mods '[{"op":"tune_mechanic","mechanic":"toxic_spike","agency_set":0.92,"outcome_mult":0.4}]'
 
-# 4. Enforce multi-persona Pareto Gate (exits code 2 on regression/tradeoff)
+# 5. Enforce multi-persona Pareto Gate (exits code 2 on regression/tradeoff)
 python3 funsim_mcp/mcp_server.py compare demo_build_v1 demo_build_v3 --require-pareto
 npm run funsim:cli -- compare demo_build_v1 demo_build_v3 --require-pareto`,
   },
   http: {
     label: 'HTTP API',
     path: 'server.ts · http://localhost:3000/api/* & /api/embody/*',
-    code: `# Relive a recorded build chronologically through SomaEngine (Circuits #6 & #7):
+    code: `# Relive a recorded build chronologically through SomaEngine v4.0 (Circuits #6, #7 & #8):
 curl -X POST http://localhost:3000/api/embody/replay \\
   -H "Content-Type: application/json" \\
   -d '{"sessionId":"demo_build_v1","persona":"balanced","maxBeats":10}'
 
-# Live tick-by-tick AI playtest embodiment:
-curl -X POST http://localhost:3000/api/embody/start \\
-  -H "Content-Type: application/json" -d '{"persona":"balanced"}'
+# Probe real PCM audio or RGBA frame pixels for Circuit #8 metrics:
+curl -X POST http://localhost:3000/api/embody/probe-sensory \\
+  -H "Content-Type: application/json" \\
+  -d '{"mode":"audio","sampleRate":44100,"samples":[0.0,0.85,0.6,-0.7,0.4,-0.3,0.1,0.05,0.02,0.01,0,0,0,0,0,0]}'
 
+# Live tick-by-tick AI playtest embodiment with Circuit #8 impact juice:
 curl -X POST http://localhost:3000/api/embody/step \\
   -H "Content-Type: application/json" \\
-  -d '{"sessionId":"<id>","record":{"kind":"event","t":4.0,"zone":"boss_gate","type":"challenge_fail","mechanic":"toxic_spike","intensity":0.95,"outcome":-0.9,"difficulty":0.9,"agency_coherence":0.1}}'
-
-# Compare two builds across all 4 personas (Pareto Gate):
-curl -X POST http://localhost:3000/api/compare \\
-  -H "Content-Type: application/json" \\
-  -d '{"baselineId":"demo_build_v1","candidateId":"demo_build_v3"}'`,
+  -d '{"sessionId":"<id>","record":{"kind":"event","t":4.0,"zone":"arena","type":"challenge_win","mechanic":"heavy_parry","intensity":0.9,"outcome":0.9,"difficulty":0.8,"agency_coherence":0.95,"hitstop_ms":65,"audio_punch":0.92,"vfx_intensity":0.82,"av_sync_ms":12}}'`,
   },
   protocol: {
     label: 'AGENTS.md Loop',
     path: 'AGENTS.md · Embodied Closed-Loop Protocol & Anti-Goodhart Rules',
-    code: `EMBODIED CLOSED-LOOP ENHANCE PROTOCOL (FunSim v3.0):
-1. INSTRUMENT -> Drop Godot / Three.js / Unity / Pygame hook into your game.
-2. PLAY & FEEL-> Stream live ticks to embody_step() OR record sessions/build_vN.jsonl
-                 and call embody_replay_experience() to feel HR/HRV, 12 emotions & scars.
-3. DIAGNOSE   -> Call analyze_fun_session(); check telemetry_integrity == VALID,
-                 all 4 persona scores, counterfactual_root_causes (ΔF), and pacing_audit.
-4. WHAT-IF    -> Call simulate_what_if() to verify fix BEFORE editing game source.
-5. EDIT GAME  -> Apply concrete fix (telegraph >= 300ms, breather valley, novel verbs).
-6. PARETO GATE-> Call compare_game_builds(vN, vN+1); accept ONLY PARETO_IMPROVEMENT
-                 with negative Damasio somatic scars eliminated, then record_loop_iteration().
-
-ANTI-GOODHART ENFORCEMENT:
-- Metronomic close_call spam (CV < 0.08) -> FLAGGED SUSPECT
-- Zero-input positive reward farming     -> FLAGGED SUSPECT
-- Cosmetically renamed obstacle clones   -> CAUGHT BY FLYBLOOM 128-KC HABITUATION`,
+    code: `EMBODIED CLOSED-LOOP ENHANCE PROTOCOL (FunSim v4.0):
+1. INSTRUMENT -> Drop Godot / Three.js / Unity / Pygame hook (auto FPS/jitter + Circuit #8).
+2. PROBE      -> Run probe_sensory_asset() on real .wav SFX & rendered frames.
+3. PLAY & FEEL-> Stream live ticks to embody_step() OR record sessions/build_vN.jsonl
+                 and call embody_replay_experience() to feel 15 emotions, juice & scars.
+4. DIAGNOSE   -> Call analyze_fun_session(); check telemetry_integrity == VALID,
+                 4 persona scores, counterfactual_root_causes (ΔF), and sensory_summary.
+5. WHAT-IF    -> Call simulate_what_if() to verify fix BEFORE editing game source.
+6. EDIT GAME  -> Apply mechanical + sensory craft fixes (telegraph >= 300ms, 50-85ms hitstop,
+                 AV sync <= 45ms, clean visual silhouette vs clutter, smooth 60fps pacing).
+7. PARETO GATE-> Call compare_game_builds(vN, vN+1); accept ONLY PARETO_IMPROVEMENT
+                 with somatic scars & sensory_friction eliminated, then record_loop_iteration().`,
   },
   threejs: {
     label: 'Three.js Hook',
     path: 'funsim_mcp/hooks/threejs_telemetry.js',
     code: `import { FunSimRecorder } from './funsim_mcp/hooks/threejs_telemetry.js';
 
-const recorder = new FunSimRecorder(0.5);
+const recorder = new FunSimRecorder(0.5, { measureFrameStats: true });
 recorder.start();
 
-// Inside your requestAnimationFrame loop:
+// Inside your requestAnimationFrame loop (auto-tracks FPS & frame_jitter_ms):
 recorder.tick(dt, {
   zone: currentSector,
   tempo: playerSpeed / maxSpeed,
   threat: Math.max(0, 1 - nearestHazardDist / 12),
   progressRate: forwardVelocity / maxSpeed,
+  visualClarity: 0.88, vfxClutter: 0.16, artCohesion: 0.90, musicEnergy: 0.72,
 });
 
-// On discrete outcomes:
+// On discrete outcomes with Circuit #8 kinesthetic impact juice:
 recorder.logEvent({
-  type: 'challenge_win', // challenge_fail | close_call | discovery | milestone
-  mechanic: 'gap_jump',
-  intensity: 0.82, outcome: 0.88, difficulty: 0.74,
-  agencyCoherence: telegraphMs >= 300 ? 0.94 : 0.22,
+  type: 'challenge_win', mechanic: 'heavy_parry',
+  intensity: 0.86, outcome: 0.90, difficulty: 0.76, agencyCoherence: 0.95,
+  hitstopMs: 65, cameraImpulse: 0.78, vfxIntensity: 0.84, audioPunch: 0.92, avSyncMs: 12,
 });
 
 // Send straight to FunSim Agent API:

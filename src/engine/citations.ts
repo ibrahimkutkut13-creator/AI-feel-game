@@ -188,4 +188,75 @@ export const SCIENTIFIC_CITATIONS: ScientificReference[] = [
       'معايرة أوزان المحرك من مقارنات بشرية ثنائية (2-AFC) وتدقيق دورات التوتر والانفراج الرباعية.',
     invariants: [1, 8],
   },
+  {
+    id: 'stein2008',
+    circuit: 'Circuit #8 · Multisensory Superadditivity & Temporal Binding',
+    circuitAr: 'الدائرة 8 · التكامل الحسي المتضاعف ونافذة التزامن',
+    authors: 'Stein, B. E., & Stanford, T. R. (2008); Meredith, M. A., Nemitz, J. W., & Stein, B. E. (1987)',
+    year: 2008,
+    title: 'Multisensory integration: current issues from the perspective of the single neuron',
+    venue: 'Nature Reviews Neuroscience, 9(4), 255–266; J. Neuroscience, 7(10), 3215–3229',
+    mechanismMapped:
+      'Models superadditive audiovisual impact binding: synchronized hit VFX + transient SFX + hitstop within the ~80 ms Temporal Binding Window generates greater visceral crunch than the sum of isolated cues, whereas >95 ms desync triggers sensory friction.',
+    mechanismMappedAr:
+      'نمذجة التضاعف الحسي السمعي-البصري ضمن نافذة التزامن (~80 مللي ثانية)، حيث ينتج تزامن الصوت والمؤثر والـ Hitstop ثقلاً حسياً يفوق مجموعهما، بينما يسبب عدم التزامن احتكاكاً حسياً.',
+    invariants: [16, 17],
+  },
+  {
+    id: 'pelli2008',
+    circuit: 'Circuit #8 · Visual Crowding & Feature Congestion Clutter',
+    circuitAr: 'الدائرة 8 · التزاحم البصري وفوضى المؤثرات (Visual Soup)',
+    authors: 'Pelli, D. G., & Tillman, K. A. (2008); Rosenholtz, R., Li, Y., & Nakano, L. (2007)',
+    year: 2008,
+    title: 'The uncrowded window of object recognition / Measuring visual clutter',
+    venue: 'Nature Neuroscience, 11(10), 1129–1135; Journal of Vision, 7(2):17, 1–22',
+    mechanismMapped:
+      'Quantifies figure-ground visual clarity versus Sobel edge congestion and VFX clutter. Excessive overlapping particles ("visual soup") break object recognition, suppress visceral crunch, narrow attention aperture, and trigger sensory friction.',
+    mechanismMappedAr:
+      'قياس وضوح الشكل مقابل الخلفية وفوضى الحواف والمؤثرات؛ تكدّس المؤثرات يخرق نافذة التمييز البصري ويحوّل الجاذبية إلى تشويش وفقدان للتركيز.',
+    invariants: [18],
+  },
+  {
+    id: 'reber2004',
+    circuit: 'Circuit #8 · Aesthetic Processing Fluency',
+    circuitAr: 'الدائرة 8 · سلاسة المعالجة الجمالية',
+    authors: 'Reber, R., Schwarz, N., & Winkielman, P.',
+    year: 2004,
+    title: 'Processing fluency and aesthetic pleasure: is beauty in the perceiver’s processing experience?',
+    venue: 'Personality and Social Psychology Review, 8(4), 364–382',
+    mechanismMapped:
+      'Links clean luminance contrast, palette/art cohesion, and animation smoothness to effortless perceptual processing fluency, directly elevating Aesthetic Immersion and hedonic pleasure.',
+    mechanismMappedAr:
+      'ربط التباين البصري وتماسك الأسلوب الفني وسلاسة الحركة بسلاسة المعالجة الإدراكية لتوليد الانغماس البصري والارتياح الجمالي.',
+    invariants: [20],
+  },
+  {
+    id: 'claypool2006',
+    circuit: 'Circuit #8 · Input Latency & Frame-Pacing Fluency',
+    circuitAr: 'الدائرة 8 · استجابة الإدخال وثبات الإطارات',
+    authors: 'Claypool, M., & Claypool, K.',
+    year: 2006,
+    title: 'Latency and player actions in online games',
+    venue: 'Communications of the ACM, 49(11), 40–45',
+    mechanismMapped:
+      'Maps FPS, frame-time jitter, and input-to-photon latency into Kinesthetic Fluency versus motor mud, raising motor reaction jitter, eroding Flow and Dominance, and accelerating quit urge under lag.',
+    mechanismMappedAr:
+      'تحويل معدل الإطارات وتذبذبها وزمن استجابة الإدخال إلى سلاسة حركية؛ ارتفاع التأخير أو التقطيع يكسر التدفق ويرفع رغبة المغادرة.',
+    invariants: [19],
+  },
+  {
+    id: 'pichlmair2021',
+    circuit: 'Circuit #8 · Game Feel, Hitstop & Musical Emotion',
+    circuitAr: 'الدائرة 8 · إحساس اللعب والـ Hitstop ومواءمة الموسيقى',
+    authors: 'Pichlmair, M., & Johansen, M. (2021); Swink, S. (2009); Juslin, P. N., & Västfjäll, D. (2008)',
+    year: 2021,
+    title: 'Designing game feel: a survey / Emotional responses to music',
+    venue: 'IEEE Transactions on Games, 14(2), 138–152; Behavioral and Brain Sciences, 31(5), 559–575',
+    mechanismMapped:
+      'Inverted-U hitstop sweet spot (35–65 ms boost vs. >150 ms freeze penalty), bounded micro camera impulse vs. shake nausea, and dynamic music-energy resonance aligned with live gameplay arousal.',
+    mechanismMappedAr:
+      'منحنى التوقف اللحظي للضربة (35–65 مللي ثانية للثقل مقابل التجمد المفرط)، واهتزاز الكاميرا المضبوط، وتناغم طاقة الموسيقى مع الإثارة اللحظية.',
+    invariants: [16, 20],
+  },
 ];
+

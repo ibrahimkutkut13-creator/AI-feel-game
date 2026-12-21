@@ -34,6 +34,16 @@ export interface SampleRecord {
   threat: number;
   input_rate: number;
   progress_rate?: number;
+  // Optional Circuit #8: Kinesthetic Fluency & Audiovisual Craft telemetry
+  fps?: number;
+  frame_jitter_ms?: number;
+  input_latency_ms?: number;
+  anim_smoothness?: number;
+  visual_clarity?: number;
+  vfx_clutter?: number;
+  art_cohesion?: number;
+  music_energy?: number;
+  audio_clarity?: number;
 }
 
 export interface EventRecord {
@@ -46,6 +56,13 @@ export interface EventRecord {
   outcome: number;
   difficulty: number;
   agency_coherence: number;
+  // Optional Circuit #8: Multisensory Impact Juice telemetry
+  hitstop_ms?: number;
+  camera_impulse?: number;
+  vfx_intensity?: number;
+  audio_punch?: number;
+  av_sync_ms?: number;
+  haptic_kick?: number;
 }
 
 export type TelemetryRecord = SampleRecord | EventRecord;

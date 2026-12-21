@@ -31,43 +31,51 @@ if str(_THIS_DIR) not in sys.path:
 
 from adapters import load_jsonl  # noqa: E402
 from engine import FunSimulator  # noqa: E402
+from sensory_probe import probe_pcm_samples, probe_rgba_pixels, probe_wav_file  # noqa: E402
 from soma import EmbodiedPlayerSession, SomaEngine  # noqa: E402
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "funsim-analyzer", "version": "3.0.0"}
+SERVER_INFO = {"name": "funsim-analyzer", "version": "4.0.0"}
 
 AI_DESIGN_CONTRACT = """
-You are using FunSim v3.0 (7-Circuit Neuro-Dynamical & SomaEngine Affective Core)
+You are using FunSim v4.0 (8-Circuit Neuro-Dynamical, SomaEngine Affective Core & Circuit #8 Multisensory Craft / Juice)
 in an embodied closed-loop game enhancement cycle.
 
 MANDATORY ENHANCE LOOP PROTOCOL:
 1. INSTRUMENT: Emit Universal JSONL telemetry from your game build (continuous
-   `sample` records every ~0.5s + discrete `event` records for wins, fails,
-   close_calls, discoveries, milestones). Save to `sessions/<build_id>.jsonl`.
-2. EMBODY & FEEL: Call `embody_replay_experience` (or live `embody_session_start`
+   `sample` records every ~0.5s with optional `fps`, `frame_jitter_ms`, `input_latency_ms`,
+   `anim_smoothness`, `visual_clarity`, `vfx_clutter`, `art_cohesion`, `music_energy`, `audio_clarity`
+   + discrete `event` records with optional `hitstop_ms`, `camera_impulse`, `vfx_intensity`,
+   `audio_punch`, `av_sync_ms`, `haptic_kick`). Save to `sessions/<build_id>.jsonl`.
+2. PROBE REAL ASSETS: Call `probe_sensory_asset` on real `.wav` SFX files, PCM buffers,
+   or RGBA frame buffers to measure true `audio_punch`, `audio_clarity`, `visual_clarity`,
+   `vfx_clutter`, and `art_cohesion` without guessing.
+3. EMBODY & FEEL: Call `embody_replay_experience` (or live `embody_session_start`
    + `embody_step` during play) so you experience HR/HRV, gut-drop (-dFE/dt),
-   12 game emotions, Damasio somatic scars, and quit-urge before diagnosing.
-3. DIAGNOSE: Call `analyze_fun_session` on the recorded JSONL. Inspect:
+   15 game emotions (including `visceral_crunch`, `aesthetic_immersion`, `sensory_friction`),
+   `sensory_summary`, Damasio somatic scars, and quit-urge before diagnosing.
+4. DIAGNOSE: Call `analyze_fun_session` on the recorded JSONL. Inspect:
    - `pareto_summary.remembered_fun_by_persona` (all 4 personas)
    - `telemetry_integrity` (must be VALID, never SUSPECT)
    - `counterfactual_root_causes` (mechanics with negative ΔF)
    - `lever_hypotheses`, `diagnostic_windows`, `top_memorable_moments`, `pacing_audit`
-4. HYPOTHESIZE CHEAPLY: Before editing game source code, call `simulate_what_if`
+5. HYPOTHESIZE CHEAPLY: Before editing game source code, call `simulate_what_if`
    to verify that your planned design fix actually improves Pareto fun.
-5. EDIT GAME & RE-TEST: Apply the concrete change in your game (telegraphing,
-   breather zones, new mechanic geometry, clutch climax), re-run your playtest
-   bot or manual session, and save `sessions/<next_build_id>.jsonl`.
-6. PARETO GATE: Call `compare_game_builds(baseline, candidate)`.
+6. EDIT GAME & RE-TEST: Apply concrete mechanical + sensory craft fixes (telegraphing,
+   breather zones, hitstop 40-100ms, synchronized AV transients <= 45ms, clean visual
+   silhouette vs clutter, smooth 60fps pacing), re-run playtest, and save `sessions/<next_build_id>.jsonl`.
+7. PARETO GATE: Call `compare_game_builds(baseline, candidate)`.
    - ACCEPT only on `PARETO_IMPROVEMENT` (every persona improves or holds steady
-     within noise, telemetry_integrity is VALID, and somatic scars are eliminated).
+     within noise, telemetry_integrity is VALID, and somatic scars/sensory friction drop).
    - REVERT or refine on `REGRESSION`, `TRADEOFF`, or `INVALID_TELEMETRY`.
-7. LOG ITERATION: Call `record_loop_iteration` to persist the iteration history.
+8. LOG ITERATION: Call `record_loop_iteration` to persist the iteration history.
 
 ANTI-GOODHART CONTRACT:
 - Never spam metronomic `close_call` events (detected by CV < 0.08).
 - Never decouple positive rewards from player input (detected by zero-input audit).
 - Never reskin obstacles with different names but identical kinematics (caught
   by FlyBloom 128-Kenyon-Cell continuous-feature novelty habituation).
+- Never spam blinding VFX particles to inflate juice (caught by Circuit #8 Pelli-Rosenholtz visual crowding).
 """.strip()
 
 sim = FunSimulator()
@@ -76,24 +84,28 @@ _LIVE_EMBODIED_SESSIONS: Dict[str, EmbodiedPlayerSession] = {}
 _SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9._-]{1,64}$")
 
 EMBODY_FEEL_PROMPT = """
-You are inhabiting a live FunSim v3.0 SomaEngine interoceptive player body.
+You are inhabiting a live FunSim v4.0 SomaEngine interoceptive & multisensory player body.
 Do NOT read gameplay telemetry as a detached spreadsheet. Follow this protocol:
 1. LIVE OR REPLAY EMBODIMENT:
    - Live playtest: call `embody_session_start(session_id, persona)`, then feed each
-     action/event to `embody_step(session_id, record)`.
+     action/event (including Circuit #8 sensory craft fields) to `embody_step(session_id, record)`.
    - Recorded build: call `embody_replay_experience(jsonl_path, persona)` to relive
      the session chronologically beat-by-beat.
-2. INHABIT YOUR INTEROCEPTIVE STATE:
+   - Real audio/frame files: call `probe_sensory_asset` to extract real psychophysical
+     `audio_punch`, `visual_clarity`, `vfx_clutter`, and `art_cohesion`.
+2. INHABIT YOUR INTEROCEPTIVE & SENSORY STATE:
    - Notice your virtual pulse (HR bpm), vagal recovery (HRV ms), gut-drop (-dFE/dt),
-     and Damasio somatic marker flashes (amygdala scars from unfair pain).
+     Damasio somatic marker flashes, AND Circuit #8 kinesthetic crunch (`visceral_crunch`),
+     art/audio cohesion (`aesthetic_immersion`), and lag/clutter/desync pain (`sensory_friction`).
    - Obey your Cognitive Modulators: if `impatience_quit_urge >= 0.70`, acknowledge
      viscerally that you want to quit the game right now and pinpoint the exact beat;
-     if `exploration_drive < 0.25` with `hollow_deja_vu`, report the numbness.
+     if `sensory_summary.sensory_verdict` is `FLAT_DRY` or `SENSORY_FRICTION`, report
+     the exact sensory craft deficit (dry hits, AV desync > 80ms, frame stutter, or visual soup).
 3. ARTICULATE FELT EMPATHY BEFORE EDITING CODE:
-   - Write a short first-person felt critique ("Where my heart pounded in a great way,
-     where I felt betrayed/blindsided, where my brain went numb") grounded in the beats,
-     then test your fix via `simulate_what_if` and verify `PARETO_IMPROVEMENT` + zero
-     somatic scars on the next build.
+   - Write a short first-person felt critique ("Where my heart pounded, where attacks felt
+     crunchy vs cardboard-flat, where VFX/lag hurt my eyes, where I felt betrayed") grounded
+     in the beats, then test your fix via `simulate_what_if` and verify `PARETO_IMPROVEMENT`
+     plus clean `sensory_summary` on the next build.
 """.strip()
 
 
@@ -198,11 +210,78 @@ def run_invariant_suite() -> Dict[str, Any]:
     lines = [ln.strip() for ln in buf.getvalue().splitlines() if ln.strip().startswith("[PASS")]
     return {
         "passed": len(lines),
-        "total": 15,
-        "all_passed": passed and len(lines) == 15,
+        "total": 20,
+        "all_passed": passed and len(lines) == 20,
         "error": error_msg,
         "results": lines,
     }
+
+
+def probe_sensory_asset(
+    mode: str,
+    wav_path: Optional[str] = None,
+    pcm_samples: Optional[List[float]] = None,
+    sample_rate: int = 44100,
+    rgba: Optional[List[int]] = None,
+    width: int = 0,
+    height: int = 0,
+) -> Dict[str, Any]:
+    if mode == "wav":
+        if not wav_path:
+            raise ValueError("wav_path is required when mode='wav'.")
+        p = Path(wav_path)
+        if not p.exists() or not p.is_file():
+            raise FileNotFoundError(f"WAV file not found: {wav_path}")
+        if p.suffix.lower() != ".wav":
+            raise ValueError("wav_path must point to a .wav file.")
+        res = probe_wav_file(str(p))
+        return {
+            "mode": "wav",
+            "result": res,
+            "event_fields": {
+                "audio_punch": res["audio_punch"],
+            },
+            "sample_fields": {
+                "audio_clarity": res["audio_clarity"],
+            },
+        }
+    if mode == "audio":
+        if not isinstance(pcm_samples, list) or len(pcm_samples) < 16:
+            raise ValueError("pcm_samples must be a list of at least 16 float PCM samples.")
+        if len(pcm_samples) > 441000:
+            raise ValueError("pcm_samples exceeds max limit of 441,000 samples (10s @ 44.1kHz).")
+        sr = int(sample_rate)
+        if sr < 8000 or sr > 192000:
+            raise ValueError("sample_rate must be between 8000 and 192000 Hz.")
+        res = probe_pcm_samples(pcm_samples, sample_rate=sr)
+        return {
+            "mode": "audio",
+            "result": res,
+            "event_fields": {
+                "audio_punch": res["audio_punch"],
+            },
+            "sample_fields": {
+                "audio_clarity": res["audio_clarity"],
+            },
+        }
+    if mode == "frame":
+        w = int(width)
+        h = int(height)
+        if w < 2 or h < 2 or w > 320 or h > 320:
+            raise ValueError("Frame probe width and height must each be between 2 and 320 pixels.")
+        if not isinstance(rgba, list) or len(rgba) != w * h * 4:
+            raise ValueError("rgba must be an integer array of exact length width * height * 4.")
+        res = probe_rgba_pixels(rgba, w, h)
+        return {
+            "mode": "frame",
+            "result": res,
+            "sample_fields": {
+                "visual_clarity": res["visual_clarity"],
+                "vfx_clutter": res["vfx_clutter"],
+                "art_cohesion": res["art_cohesion"],
+            },
+        }
+    raise ValueError("mode must be one of: 'wav', 'audio', 'frame'.")
 
 
 def embody_replay_experience(
@@ -373,15 +452,15 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "run_invariant_suite",
-        "description": "Execute all 15 neuro-dynamical & affective validation invariants to verify FunSim v3.0 calibration.",
+        "description": "Execute all 20 neuro-dynamical, affective & Circuit #8 sensory craft validation invariants to verify FunSim v4.0 calibration.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
         "name": "embody_replay_experience",
         "description": (
-            "Relive a recorded game session chronologically through FunSim v3.0 SomaEngine (Circuits #6 & #7). "
-            "Returns first-person felt beats, 12-emotion dynamics, 3D PAD, autonomic HR/HRV/gut-drop, "
-            "Damasio somatic scars/anchors, rage-quit impulse peaks, and an embodied first-person review."
+            "Relive a recorded game session chronologically through FunSim v4.0 SomaEngine (Circuits #6, #7 & #8). "
+            "Returns first-person felt beats, 15-emotion dynamics (including visceral_crunch, aesthetic_immersion, sensory_friction), "
+            "3D PAD, autonomic HR/HRV/gut-drop, Circuit #8 sensory_summary, Damasio somatic scars/anchors, rage-quit peaks, and an embodied review."
         ),
         "inputSchema": {
             "type": "object",
@@ -400,7 +479,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "embody_session_start",
-        "description": "Spawn a live stateful interoceptive player body so the AI agent can feel its game step-by-step during live playtesting.",
+        "description": "Spawn a live stateful interoceptive & multisensory player body so the AI agent can feel its game step-by-step during live playtesting.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -416,10 +495,9 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "embody_step",
         "description": (
-            "Feed a live gameplay sample or event into an active embodied session and immediately receive "
-            "live HR/HRV/gut-drop, 12 felt emotions, Damasio somatic marker flashes, cognitive modulators "
-            "(attention_aperture, impatience_quit_urge, risk_appetite, exploration_drive, reaction_jitter_ms), "
-            "and a first-person felt_monologue."
+            "Feed a live gameplay sample or event (including optional Circuit #8 sensory craft fields) into an active embodied session "
+            "and immediately receive live HR/HRV/gut-drop, 15 felt emotions, Circuit #8 sensory telemetry, Damasio somatic marker flashes, "
+            "cognitive modulators, and a first-person felt_monologue."
         ),
         "inputSchema": {
             "type": "object",
@@ -427,6 +505,34 @@ MCP_TOOLS: List[Dict[str, Any]] = [
             "properties": {
                 "session_id": {"type": "string"},
                 "record": {"type": "object", "description": "Universal JSONL sample or event object."},
+            },
+        },
+    },
+    {
+        "name": "probe_sensory_asset",
+        "description": (
+            "Analyze real game audio (.wav file or PCM float samples) or real rendered frames (RGBA pixel buffer) using zero-dependency "
+            "psychophysical DSP & Sobel edge clutter math to produce Circuit #8 `audio_punch`, `audio_clarity`, `visual_clarity`, `vfx_clutter`, and `art_cohesion`."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "required": ["mode"],
+            "properties": {
+                "mode": {"type": "string", "enum": ["wav", "audio", "frame"]},
+                "wav_path": {"type": "string", "description": "Path to .wav file when mode='wav'."},
+                "pcm_samples": {
+                    "type": "array",
+                    "items": {"type": "number"},
+                    "description": "Mono PCM samples in [-1, 1] when mode='audio' (max 441,000).",
+                },
+                "sample_rate": {"type": "integer", "default": 44100},
+                "rgba": {
+                    "type": "array",
+                    "items": {"type": "integer"},
+                    "description": "Flat RGBA byte array (0..255) of length width*height*4 when mode='frame'.",
+                },
+                "width": {"type": "integer", "description": "Frame width (2..320) when mode='frame'."},
+                "height": {"type": "integer", "description": "Frame height (2..320) when mode='frame'."},
             },
         },
     },
@@ -515,6 +621,16 @@ def _dispatch_tool(name: str, args: Dict[str, Any]) -> Any:
         return embody_step(
             session_id=str(args["session_id"]),
             record=dict(args["record"]),
+        )
+    if name == "probe_sensory_asset":
+        return probe_sensory_asset(
+            mode=str(args.get("mode", "")),
+            wav_path=args.get("wav_path"),
+            pcm_samples=args.get("pcm_samples"),
+            sample_rate=int(args.get("sample_rate", 44100)),
+            rgba=args.get("rgba"),
+            width=int(args.get("width", 0)),
+            height=int(args.get("height", 0)),
         )
     if name == "record_loop_iteration":
         return record_loop_iteration(
@@ -686,12 +802,15 @@ def main() -> None:
     p_ins.add_argument("t_end", type=float)
     p_ins.add_argument("--persona", default="balanced")
 
-    sub.add_parser("invariants", help="Run all 15 neuro-affective invariant tests")
+    sub.add_parser("invariants", help="Run all 20 neuro-affective & sensory craft invariant tests")
 
-    p_emb = sub.add_parser("embody-replay", help="Relive a session through SomaEngine first-person emotions")
+    p_emb = sub.add_parser("embody-replay", help="Relive a session through SomaEngine first-person emotions & Circuit #8 sensory craft")
     p_emb.add_argument("path")
     p_emb.add_argument("--persona", default="balanced")
     p_emb.add_argument("--max-beats", type=int, default=12)
+
+    p_wav = sub.add_parser("probe-wav", help="Extract real Circuit #8 audio_punch & audio_clarity from a .wav file")
+    p_wav.add_argument("path")
 
     p_demo = sub.add_parser("demo-loop", help="Run autonomous 3-build closed-loop game enhancement demo")
     p_demo.add_argument("--out-dir", default=str(_sessions_dir()))
@@ -703,6 +822,8 @@ def main() -> None:
         print(json.dumps(analyze_fun_session(args.path, args.persona), indent=2))
     elif args.cmd == "embody-replay":
         print(json.dumps(embody_replay_experience(args.path, args.persona, args.max_beats), indent=2))
+    elif args.cmd == "probe-wav":
+        print(json.dumps(probe_sensory_asset(mode="wav", wav_path=args.path), indent=2))
     elif args.cmd == "compare":
         res = compare_game_builds(args.baseline, args.candidate)
         print(json.dumps(res, indent=2))

@@ -14,9 +14,9 @@ import {
 import { parseJSONL, serializeJSONL } from './adapters';
 import { calibrateBradleyTerry } from './calibrate';
 
-test('all 15 neuro-affective invariant tests pass in TypeScript port', () => {
+test('all 20 neuro-affective & sensory craft invariant tests pass in TypeScript port', () => {
   const results = runAllInvariantTests();
-  assert.equal(results.length, 15);
+  assert.equal(results.length, 20);
   for (const r of results) {
     assert.equal(r.passed, true, `Invariant #${r.id} (${r.name}) failed: ${r.summary}`);
   }

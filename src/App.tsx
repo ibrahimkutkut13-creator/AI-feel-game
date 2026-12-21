@@ -514,8 +514,8 @@ export default function App() {
                   }`}
                 >
                   {lang === 'ar'
-                    ? '15 اختبار صمود عصبي-شعوري'
-                    : '15 Neuro-Affective Invariants'}
+                    ? '20 اختبار صمود عصبي-حسي'
+                    : '20 Neuro-Affective & Sensory Invariants'}
                 </button>
                 <button
                   type="button"
@@ -531,8 +531,8 @@ export default function App() {
               </div>
               <span className="text-xs font-mono text-slate-500">
                 {lang === 'ar'
-                  ? 'التحقق العلمي من 7 دوائر عصبية-شعورية ومعايرة الأوزان'
-                  : '7-Circuit Verification Suite & Human Preference Calibration'}
+                  ? 'التحقق العلمي من 8 دوائر عصبية-شعورية وحسية ومعايرة الأوزان'
+                  : '8-Circuit Verification Suite & Human Preference Calibration'}
               </span>
             </div>
 
@@ -567,9 +567,9 @@ export default function App() {
       {/* Quiet Minimal Footer */}
       <footer className="border-t border-slate-200 bg-white mt-8">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>FunSim v3.0 · 7-Circuit Neuro-Dynamical & SomaEngine Affective Core</span>
+          <span>FunSim v4.0 · 8-Circuit Neuro-Dynamical, SomaEngine &amp; Multisensory Craft Core</span>
           <span className="font-mono">
-            FlyBloom · Basal Ganglia · LC-NE · Active Inference -dFE/dt · Damasio Somatic Markers
+            FlyBloom · Basal Ganglia · LC-NE · Active Inference -dFE/dt · Damasio Markers · Circuit #8 Sensory Juice
           </span>
         </div>
       </footer>

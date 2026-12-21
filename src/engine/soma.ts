@@ -1,14 +1,18 @@
 /**
- * FunSim v3.0 SomaEngine — Computational Affective & Interoceptive Neuroscience Core
- * (Circuits #6 & #7) in TypeScript.
+ * FunSim v4.0 SomaEngine — Computational Affective, Interoceptive & Multisensory
+ * Neuroscience Core (Circuits #6, #7 & #8) in TypeScript.
  *
  * Mirrors funsim_mcp/soma.py deterministically:
  *  - Circuit #6: Active Inference Free-Energy error dynamics (-dFE/dt),
  *    3D PAD Core Affect (Pleasure, Arousal, Dominance), Autonomic Interoception
  *    (HR bpm, HRV ms, Breath Rate, Muscle Tension, Gut-Drop, Cognitive Tunneling),
- *    12 Orthogonal Felt Game Emotions, and Cognitive-Affective Modulators.
+ *    15 Orthogonal Felt Game Emotions, and Cognitive-Affective Modulators.
  *  - Circuit #7: Damasio Somatic Marker Memory Bank (persistent zone/mechanic
  *    emotional tags firing pre-stimulus anticipatory flinch or eager pull).
+ *  - Circuit #8: Multisensory Craft & Kinesthetic Juice Core (Stein-Stanford A/V
+ *    superadditivity & Temporal Binding Window, Pelli-Rosenholtz visual crowding,
+ *    Claypool input latency & frame fluency, Reber aesthetic fluency,
+ *    Pichlmair-Johansen hitstop/camera juice, Juslin-Vastfjall music resonance).
  */
 import { FunSimulator, PERSONAS } from './funsim.ts';
 import type {
@@ -31,7 +35,38 @@ export type EmotionKey =
   | 'panic_overwhelm'
   | 'burnout_exhaustion'
   | 'hollow_deja_vu'
-  | 'dead_boredom';
+  | 'dead_boredom'
+  | 'visceral_crunch'
+  | 'aesthetic_immersion'
+  | 'sensory_friction';
+
+export type SensoryVerdict =
+  | 'AAA_JUICE'
+  | 'CLEAN_CRAFT'
+  | 'FLAT_DRY'
+  | 'SENSORY_FRICTION'
+  | 'NOT_INSTRUMENTED';
+
+const SAMPLE_SENSORY_KEYS: ReadonlyArray<keyof SampleRecord> = [
+  'fps',
+  'frame_jitter_ms',
+  'input_latency_ms',
+  'anim_smoothness',
+  'visual_clarity',
+  'vfx_clutter',
+  'art_cohesion',
+  'music_energy',
+  'audio_clarity',
+];
+
+const EVENT_SENSORY_KEYS: ReadonlyArray<keyof EventRecord> = [
+  'hitstop_ms',
+  'camera_impulse',
+  'vfx_intensity',
+  'audio_punch',
+  'av_sync_ms',
+  'haptic_kick',
+];
 
 export const EMOTION_KEYS: EmotionKey[] = [
   'flow_locked_in',
@@ -46,6 +81,9 @@ export const EMOTION_KEYS: EmotionKey[] = [
   'burnout_exhaustion',
   'hollow_deja_vu',
   'dead_boredom',
+  'visceral_crunch',
+  'aesthetic_immersion',
+  'sensory_friction',
 ];
 
 export const POSITIVE_DRAMATIC_EMOTIONS = new Set<EmotionKey>([
@@ -56,6 +94,8 @@ export const POSITIVE_DRAMATIC_EMOTIONS = new Set<EmotionKey>([
   'curiosity_pull',
   'dread_suspense',
   'warm_relief',
+  'visceral_crunch',
+  'aesthetic_immersion',
 ]);
 
 export const EMOTION_META: Record<
@@ -74,7 +114,40 @@ export const EMOTION_META: Record<
   burnout_exhaustion: { label: 'Sensory Burnout', labelAr: 'الاستنزاف والإرهاق', valence: 'negative', color: '#EA580C' },
   hollow_deja_vu: { label: 'Hollow Deja Vu', labelAr: 'تخدّر التكرار المزيّف', valence: 'negative', color: '#64748B' },
   dead_boredom: { label: 'Dead Boredom', labelAr: 'الملل والفتور', valence: 'negative', color: '#94A3B8' },
+  visceral_crunch: { label: 'Visceral Impact (Juice)', labelAr: 'ثقل الضربة والـ Juice', valence: 'positive', color: '#4F46E5' },
+  aesthetic_immersion: { label: 'Aesthetic Immersion', labelAr: 'الانغماس البصري والسمعي', valence: 'positive', color: '#0D9488' },
+  sensory_friction: { label: 'Sensory Friction (Lag/Soup)', labelAr: 'احتكاك حسي (تقطيع وفوضى)', valence: 'negative', color: '#B91C1C' },
 };
+
+export interface SensoryTickState {
+  sensory_active: boolean;
+  kinesthetic_fluency: number;
+  impact_juice: number;
+  audiovisual_cohesion: number;
+  visual_crowding: number;
+  av_sync_binding: number;
+  music_resonance: number;
+  sensory_pleasure_multiplier: number;
+  fps: number;
+  input_latency_ms: number;
+  vfx_clutter: number;
+  visual_clarity: number;
+}
+
+export interface SensorySummary {
+  sensory_telemetry_present: boolean;
+  sensory_verdict: SensoryVerdict;
+  sensory_adjusted_fun: number;
+  mean_kinesthetic_fluency: number;
+  peak_impact_juice: number;
+  mean_visual_clarity: number;
+  peak_vfx_clutter: number;
+  peak_visual_crowding: number;
+  mean_music_resonance: number;
+  max_av_sync_ms: number;
+  mean_sensory_multiplier: number;
+  sensory_recommendations: string[];
+}
 
 export interface AffectPoint {
   t: number;
@@ -92,6 +165,7 @@ export interface AffectPoint {
     somatic_anticipation: number;
     somatic_flash: string | null;
   };
+  sensory: SensoryTickState;
   emotions: Record<EmotionKey, number>;
   dominant_emotion: EmotionKey;
   dominant_intensity: number;
@@ -144,6 +218,7 @@ export interface EmbodiedExperienceResult {
     would_rage_quit: boolean;
     quit_risk_timestamp: number | null;
   };
+  sensory_summary: SensorySummary;
   somatic_memory: {
     scars: SomaticMarkerItem[];
     anchors: SomaticMarkerItem[];
@@ -164,6 +239,15 @@ interface SomaState {
   fair_setback_pulse: number;
   discovery_pulse: number;
   quit_urge: number;
+  impact_juice_pulse: number;
+  desync_jolt: number;
+  shake_nausea: number;
+  sensory_seen: boolean;
+  sample_sensory_seen: boolean;
+  event_sensory_seen: boolean;
+  last_av_sync_ms: number;
+  max_av_sync_ms: number;
+  peak_shake_nausea: number;
   zone_markers: Record<string, number>;
   zone_marker_time: Record<string, number>;
   mech_markers: Record<string, number>;
@@ -192,6 +276,15 @@ function createInitialSomaState(): SomaState {
     fair_setback_pulse: 0.0,
     discovery_pulse: 0.0,
     quit_urge: 0.0,
+    impact_juice_pulse: 0.0,
+    desync_jolt: 0.0,
+    shake_nausea: 0.0,
+    sensory_seen: false,
+    sample_sensory_seen: false,
+    event_sensory_seen: false,
+    last_av_sync_ms: 18.0,
+    max_av_sync_ms: 0.0,
+    peak_shake_nausea: 0.0,
     zone_markers: {},
     zone_marker_time: {},
     mech_markers: {},
@@ -232,15 +325,64 @@ export class SomaEngine {
       a_rate: number;
     },
     stepEvents: EventRecord[],
-    threat: number
+    sample: SampleRecord | undefined
   ): AffectPoint {
     const dt = this.dt;
+    const threat = sample?.threat ?? 0.1;
     const { t, zone, A, A_tonic, A_phasic, G, V, M, clutch, N, E, C, salience, F, agency_mem, a_rate } = pt;
 
     soma.resolution_surge *= Math.exp(-dt / 2.2);
     soma.betrayal_shock *= Math.exp(-dt / 3.4);
     soma.fair_setback_pulse *= Math.exp(-dt / 2.6);
     soma.discovery_pulse *= Math.exp(-dt / 3.2);
+    soma.impact_juice_pulse *= Math.exp(-dt / 1.8);
+    soma.desync_jolt *= Math.exp(-dt / 2.6);
+    soma.shake_nausea *= Math.exp(-dt / 2.2);
+
+    // Circuit #8A: Continuous Sensory Craft, Kinesthetic Fluency & Visual Crowding
+    const sampleHasSensory =
+      sample !== undefined && SAMPLE_SENSORY_KEYS.some((k) => sample[k] !== undefined && sample[k] !== null);
+    if (sampleHasSensory) {
+      soma.sensory_seen = true;
+      soma.sample_sensory_seen = true;
+    }
+
+    const fps = sample?.fps ?? 60.0;
+    const jitter = sample?.frame_jitter_ms ?? 1.5;
+    const latency = sample?.input_latency_ms ?? 28.0;
+    const anim = clamp(sample?.anim_smoothness ?? 0.8, 0.0, 1.0);
+    const visClarity = clamp(sample?.visual_clarity ?? 0.78, 0.0, 1.0);
+    const vfxClutter = clamp(sample?.vfx_clutter ?? 0.15, 0.0, 1.0);
+    const artCohesion = clamp(sample?.art_cohesion ?? 0.75, 0.0, 1.0);
+    const audioClarity = clamp(sample?.audio_clarity ?? 0.8, 0.0, 1.0);
+    const hasMusic = sample?.music_energy !== undefined && sample?.music_energy !== null;
+    const musicEnergy = hasMusic ? clamp(sample!.music_energy!, 0.0, 1.0) : 0.0;
+
+    const fpsScore = clamp((fps - 18.0) / 42.0, 0.0, 1.0);
+    const jitterScore = clamp(1.0 - Math.max(0.0, jitter - 1.5) / 16.0, 0.0, 1.0);
+    const latencyScore = clamp(1.0 - Math.max(0.0, latency - 32.0) / 110.0, 0.0, 1.0);
+    const kinestheticFluency = clamp(
+      0.28 * fpsScore + 0.24 * jitterScore + 0.28 * latencyScore + 0.2 * anim,
+      0.0,
+      1.0
+    );
+    const motorMud = clamp(1.0 - kinestheticFluency, 0.0, 1.0);
+    const visualCrowding = clamp(
+      clamp((vfxClutter - 0.42) / 0.46, 0.0, 1.0) * (1.0 - 0.55 * visClarity) +
+        clamp((0.45 - visClarity) / 0.35, 0.0, 1.0) * 0.55,
+      0.0,
+      1.0
+    );
+    const musicSync = hasMusic
+      ? clamp(1.0 - Math.abs(musicEnergy - A) / 0.75, 0.0, 1.0) *
+        (musicEnergy <= 0.05 && A >= 0.45 ? 0.45 : 1.0)
+      : 0.65;
+    const audiovisualCohesion = clamp(
+      (0.34 * artCohesion + 0.3 * visClarity + 0.2 * musicSync + 0.16 * audioClarity) *
+        (1.0 - 0.78 * visualCrowding),
+      0.0,
+      1.0
+    );
 
     // Pre-stimulus Damasio Somatic Marker anticipation
     let somaticAnticipation = 0.0;
@@ -319,6 +461,67 @@ export class SomaEngine {
         }
       }
 
+      // Circuit #8B: Stein-Stanford Multisensory Impact Juice & Temporal Binding Window
+      const evHasSensory = EVENT_SENSORY_KEYS.some((k) => ev[k] !== undefined && ev[k] !== null);
+      if (evHasSensory) {
+        soma.sensory_seen = true;
+        soma.event_sensory_seen = true;
+        const hitstopMs = Math.max(0.0, ev.hitstop_ms ?? 0.0);
+        const cam = clamp(ev.camera_impulse ?? 0.0, 0.0, 1.0);
+        const vfx = clamp(ev.vfx_intensity ?? 0.0, 0.0, 1.0);
+        const sfx = clamp(ev.audio_punch ?? 0.0, 0.0, 1.0);
+        const avSyncMs = Math.max(0.0, ev.av_sync_ms ?? 18.0);
+        const haptic = clamp(ev.haptic_kick ?? 0.0, 0.0, 1.0);
+
+        soma.last_av_sync_ms = avSyncMs;
+        if (avSyncMs > soma.max_av_sync_ms) {
+          soma.max_av_sync_ms = avSyncMs;
+        }
+
+        let hitstopQ = 0.0;
+        if (hitstopMs <= 0.0) {
+          hitstopQ = 0.0;
+        } else if (hitstopMs <= 65.0) {
+          hitstopQ = clamp(hitstopMs / 50.0, 0.0, 1.0);
+        } else {
+          hitstopQ = clamp(Math.exp(-(((hitstopMs - 65.0) / 68.0) ** 2)), 0.0, 1.0);
+        }
+        const hitstopFreezePen = clamp((hitstopMs - 150.0) / 140.0, 0.0, 1.0);
+        const camQ = clamp(cam / 0.45, 0.0, 1.0) * (1.0 - 0.65 * clamp((cam - 0.8) / 0.2, 0.0, 1.0));
+        const shakePen = clamp((cam - 0.84) / 0.16, 0.0, 1.0);
+        const tbwBinding = Math.exp(-((avSyncMs / 88.0) ** 2));
+
+        const unimodal = 0.3 * vfx + 0.34 * sfx + 0.22 * hitstopQ + 0.14 * camQ + 0.08 * haptic;
+        const superadditive = 0.48 * Math.sqrt(vfx * sfx) * (0.45 + 0.55 * Math.max(hitstopQ, camQ));
+        const rawJuice = clamp(
+          (unimodal + superadditive) *
+            tbwBinding *
+            (1.0 - 0.65 * visualCrowding) *
+            (0.45 + 0.55 * kinestheticFluency),
+          0.0,
+          1.2
+        );
+        soma.impact_juice_pulse = clamp(soma.impact_juice_pulse + 0.92 * rawJuice, 0.0, 1.25);
+
+        if (avSyncMs > 95.0 && (vfx > 0.25 || sfx > 0.25)) {
+          soma.desync_jolt = clamp(
+            soma.desync_jolt + 0.95 * clamp((avSyncMs - 85.0) / 110.0, 0.0, 1.0),
+            0.0,
+            1.2
+          );
+        }
+        if (shakePen > 0.0 || hitstopFreezePen > 0.0) {
+          soma.shake_nausea = clamp(
+            soma.shake_nausea + 0.75 * Math.max(shakePen, hitstopFreezePen),
+            0.0,
+            1.2
+          );
+          if (soma.shake_nausea > soma.peak_shake_nausea) {
+            soma.peak_shake_nausea = soma.shake_nausea;
+          }
+        }
+      }
+
       const evVal =
         outcome < 0
           ? clamp(outcome * (1.5 - 0.95 * agency), -1.0, 0.0)
@@ -352,8 +555,43 @@ export class SomaEngine {
     soma.fe = soma.fe + (feInst - soma.fe) * (dt / 1.2);
     const feVelocity = clamp(-(soma.fe - fePrev) / dt + 0.55 * soma.resolution_surge, -1.5, 1.5);
 
+    // Circuit #8C: 3 Sensory-Affective Emotions (strictly 0 when sensory telemetry absent)
+    let visceral_crunch = 0.0;
+    let aesthetic_immersion = 0.0;
+    let sensory_friction = 0.0;
+    if (soma.sensory_seen) {
+      visceral_crunch = clamp(
+        soma.impact_juice_pulse *
+          (0.55 + 0.45 * kinestheticFluency) *
+          (1.0 - 0.72 * visualCrowding) *
+          (1.0 - 0.7 * soma.desync_jolt),
+        0.0,
+        1.0
+      );
+      aesthetic_immersion = soma.sample_sensory_seen
+        ? clamp(
+            audiovisualCohesion *
+              (0.45 + 0.55 * kinestheticFluency) *
+              (0.55 + 0.45 * clamp(1.0 - E, 0.0, 1.0)) *
+              (1.0 - 0.68 * soma.betrayal_shock) *
+              (1.0 - 0.75 * visualCrowding) *
+              1.12,
+            0.0,
+            1.0
+          )
+        : 0.0;
+      sensory_friction = clamp(
+        0.88 * visualCrowding +
+          0.82 * clamp((motorMud - 0.22) / 0.58, 0.0, 1.0) +
+          0.78 * soma.desync_jolt +
+          0.65 * soma.shake_nausea,
+        0.0,
+        1.0
+      );
+    }
+
     // 3D PAD Core Affect
-    const pleasure = clamp(
+    let pleasure = clamp(
       (F - 50.0) / 40.0 +
         0.35 * Math.tanh(feVelocity) +
         0.34 * soma.resolution_surge -
@@ -371,7 +609,7 @@ export class SomaEngine {
       1.0
     );
     const gRatio = (G + 0.08) / (G + V + 0.16);
-    const dominance = clamp(
+    let dominance = clamp(
       (agency_mem - 0.5) * 1.45 +
         (gRatio - 0.5) * 0.95 -
         0.78 * C -
@@ -381,9 +619,18 @@ export class SomaEngine {
       1.0
     );
 
-    // 12 Orthogonal Felt Game Emotions
+    if (soma.sensory_seen) {
+      pleasure = clamp(
+        pleasure + 0.26 * visceral_crunch + 0.2 * aesthetic_immersion - 0.42 * sensory_friction,
+        -1.0,
+        1.0
+      );
+      dominance = clamp(dominance + 0.14 * visceral_crunch - 0.44 * sensory_friction, -1.0, 1.0);
+    }
+
+    // 15 Orthogonal Felt Game Emotions
     const wundtSweet = Math.exp(-(((A - 0.6) / 0.24) ** 2));
-    const flow_locked_in = clamp(
+    let flow_locked_in = clamp(
       wundtSweet *
         clamp((M + 0.16) / 0.62, 0.0, 1.0) *
         clamp((agency_mem - 0.45) / 0.42, 0.0, 1.0) *
@@ -395,6 +642,14 @@ export class SomaEngine {
       0.0,
       1.0
     );
+    if (soma.sensory_seen) {
+      flow_locked_in = clamp(
+        flow_locked_in * (1.0 - 0.55 * sensory_friction) * (1.0 + 0.14 * visceral_crunch),
+        0.0,
+        1.0
+      );
+    }
+
     const clutch_electric = clamp(
       clamp(clutch / 0.34, 0.0, 1.0) *
         clamp((A - 0.3) / 0.38, 0.0, 1.0) *
@@ -500,6 +755,9 @@ export class SomaEngine {
       burnout_exhaustion: roundTo(burnout_exhaustion),
       hollow_deja_vu: roundTo(hollow_deja_vu),
       dead_boredom: roundTo(dead_boredom),
+      visceral_crunch: roundTo(visceral_crunch),
+      aesthetic_immersion: roundTo(aesthetic_immersion),
+      sensory_friction: roundTo(sensory_friction),
     };
 
     const sortedEm = (Object.entries(emotions) as Array<[EmotionKey, number]>).sort(
@@ -568,18 +826,23 @@ export class SomaEngine {
     );
 
     // Cognitive-Affective Behavioral Modulators
-    const quitDrive =
+    let quitDrive =
       0.82 * unfair_betrayal +
       0.56 * panic_overwhelm +
       0.46 * burnout_exhaustion +
       0.26 * dead_boredom +
       0.22 * hollow_deja_vu;
-    const quitRelief =
+    let quitRelief =
       0.45 * flow_locked_in +
       0.72 * triumph_catharsis +
       0.38 * clutch_electric +
       0.35 * awe_wonder +
       0.24 * warm_relief;
+    if (soma.sensory_seen) {
+      quitDrive += 0.48 * sensory_friction;
+      quitRelief += 0.26 * visceral_crunch + 0.18 * aesthetic_immersion;
+    }
+
     soma.quit_urge = clamp(
       soma.quit_urge +
         (quitDrive * (1.0 - soma.quit_urge) * 0.48 -
@@ -590,7 +853,7 @@ export class SomaEngine {
       1.0
     );
 
-    const attentionAperture = clamp(
+    let attentionAperture = clamp(
       0.84 -
         0.54 * cognitiveTunneling -
         0.24 * panic_overwhelm +
@@ -599,6 +862,10 @@ export class SomaEngine {
       0.15,
       1.0
     );
+    if (soma.sensory_seen) {
+      attentionAperture = clamp(attentionAperture - 0.34 * sensory_friction, 0.15, 1.0);
+    }
+
     const riskAppetite = clamp(
       0.46 +
         0.32 * flow_locked_in +
@@ -621,18 +888,26 @@ export class SomaEngine {
       0.02,
       1.0
     );
-    const reactionJitterMs = roundTo(
-      clamp(
-        12.0 +
-          38.0 * burnout_exhaustion +
-          36.0 * panic_overwhelm +
-          24.0 * unfair_betrayal -
-          6.0 * flow_locked_in,
-        6.0,
-        98.0
-      ),
-      1
-    );
+    const baseJitter =
+      12.0 +
+      38.0 * burnout_exhaustion +
+      36.0 * panic_overwhelm +
+      24.0 * unfair_betrayal -
+      6.0 * flow_locked_in;
+    const reactionJitterMs = soma.sensory_seen
+      ? roundTo(clamp(baseJitter + 42.0 * motorMud + 24.0 * visualCrowding, 6.0, 140.0), 1)
+      : roundTo(clamp(baseJitter, 6.0, 98.0), 1);
+
+    const avSyncBinding = soma.event_sensory_seen
+      ? Math.exp(-((soma.last_av_sync_ms / 88.0) ** 2))
+      : 1.0;
+    const sensoryPleasureMultiplier = soma.sensory_seen
+      ? clamp(
+          1.0 + 0.18 * visceral_crunch + 0.14 * aesthetic_immersion - 0.34 * sensory_friction,
+          0.55,
+          1.35
+        )
+      : 1.0;
 
     return {
       t: roundTo(t, 2),
@@ -657,6 +932,20 @@ export class SomaEngine {
         somatic_anticipation: roundTo(somaticAnticipation),
         somatic_flash: somaticFlash,
       },
+      sensory: {
+        sensory_active: soma.sensory_seen,
+        kinesthetic_fluency: roundTo(soma.sensory_seen ? kinestheticFluency : 1.0),
+        impact_juice: roundTo(soma.sensory_seen ? clamp(soma.impact_juice_pulse, 0.0, 1.0) : 0.0),
+        audiovisual_cohesion: roundTo(soma.sample_sensory_seen ? audiovisualCohesion : 0.0),
+        visual_crowding: roundTo(soma.sensory_seen ? visualCrowding : 0.0),
+        av_sync_binding: roundTo(avSyncBinding),
+        music_resonance: roundTo(soma.sample_sensory_seen ? musicSync : 0.0),
+        sensory_pleasure_multiplier: roundTo(sensoryPleasureMultiplier),
+        fps: roundTo(fps, 1),
+        input_latency_ms: roundTo(latency, 1),
+        vfx_clutter: roundTo(vfxClutter),
+        visual_clarity: roundTo(visClarity),
+      },
       emotions,
       dominant_emotion,
       dominant_intensity: roundTo(dominant_intensity),
@@ -678,6 +967,7 @@ export class SomaEngine {
     const dom = pt.dominant_emotion;
     const sec = pt.secondary_emotion;
     const som = pt.somatic;
+    const sen = pt.sensory;
     const cog = pt.cognitive_modulators;
     const hr = Math.round(som.hr_bpm);
     const hrv = Math.round(som.hrv_ms);
@@ -687,7 +977,7 @@ export class SomaEngine {
 
     let body: string;
     if (dom === 'unfair_betrayal') {
-      body = `My chest tightens (HR ${hr} bpm, HRV ${hrv} ms) and my stomach drops (${som.gut_drop.toFixed(2)}). I feel blindsided${mechCtx} in ${pt.zone} — zero fair agency to prevent it. Tilt is taking over (quit urge ${quitPct}%).`;
+      body = `My chest tightens (HR ${hr} bpm, HRV ${hrv} ms) and my stomach drops (${som.gut_drop >= 0 ? '+' : ''}${som.gut_drop.toFixed(2)}). I feel blindsided${mechCtx} in ${pt.zone} — zero fair agency to prevent it. Tilt is taking over (quit urge ${quitPct}%).`;
     } else if (dom === 'panic_overwhelm') {
       body = `Pulse hammering (${hr} bpm), vision tunneling (${Math.round(som.cognitive_tunneling * 100)}%). Too much chaotic noise${mechCtx} in ${pt.zone} — I can't read the pattern or regain control (quit urge ${quitPct}%).`;
     } else if (dom === 'burnout_exhaustion') {
@@ -696,6 +986,12 @@ export class SomaEngine {
       body = `My brain just went on autopilot${mechCtx} in ${pt.zone}. Even if the label changed, my body recognizes the exact same rhythm (exploration drive down to ${Math.round(cog.exploration_drive * 100)}%).`;
     } else if (dom === 'dead_boredom') {
       body = `Pulse flat at ${hr} bpm in ${pt.zone}. Nothing is asking anything of me — attention is drifting away from the screen.`;
+    } else if (dom === 'visceral_crunch') {
+      body = `Every strike lands with unmistakable physical weight${mechCtx} in ${pt.zone}! Hitstop, transient punch, and camera kick fuse into crisp visceral crunch (impact juice ${Math.round(sen.impact_juice * 100)}%, fluency ${Math.round(sen.kinesthetic_fluency * 100)}%).`;
+    } else if (dom === 'aesthetic_immersion') {
+      body = `The world feels effortless to read and alive in ${pt.zone} — art cohesion, animation flow, and music energy lock right into my pulse (${hr} bpm, visual clarity ${Math.round(sen.visual_clarity * 100)}%).`;
+    } else if (dom === 'sensory_friction') {
+      body = `Sensory drag is breaking immersion${mechCtx} in ${pt.zone} (${Math.round(sen.fps)} fps, ${Math.round(sen.input_latency_ms)} ms latency, crowding ${Math.round(sen.visual_crowding * 100)}%). Controls or visual soup are fighting my eyes and hands (quit urge ${quitPct}%).`;
     } else if (dom === 'clutch_electric') {
       body = `Heart pounding in my throat (${hr} bpm) yet hands are steady — pure electric edge${mechCtx} in ${pt.zone}! Hope and danger are razor-balanced; every millisecond matters.`;
     } else if (dom === 'triumph_catharsis') {
@@ -741,7 +1037,7 @@ export class SomaEngine {
       while (sIdx + 1 < samples.length && samples[sIdx + 1].t <= pt.t) {
         sIdx++;
       }
-      const threat = samples[sIdx]?.threat ?? 0.1;
+      const activeSample = samples[sIdx];
 
       const stepEvents: EventRecord[] = [];
       while (evIdx < events.length && events[evIdx].t <= pt.t + 1e-6) {
@@ -749,7 +1045,7 @@ export class SomaEngine {
         evIdx++;
       }
 
-      affectTimeline.push(this.stepSoma(soma, pt, stepEvents, threat));
+      affectTimeline.push(this.stepSoma(soma, pt, stepEvents, activeSample));
     }
 
     const beats = this.extractFeltBeats(affectTimeline, maxBeats);
@@ -786,6 +1082,101 @@ export class SomaEngine {
 
     const peakQuit = peakQuitPt?.cognitive_modulators.impatience_quit_urge ?? 0;
 
+    // Circuit #8 Session Sensory Craft Summary
+    const meanFluency = roundTo(
+      affectTimeline.reduce((acc, p) => acc + p.sensory.kinesthetic_fluency, 0) / n
+    );
+    const peakJuice = roundTo(
+      affectTimeline.reduce((mx, p) => Math.max(mx, p.sensory.impact_juice), 0)
+    );
+    const meanVisClarity = roundTo(
+      affectTimeline.reduce((acc, p) => acc + p.sensory.visual_clarity, 0) / n
+    );
+    const peakVfxClutter = roundTo(
+      affectTimeline.reduce((mx, p) => Math.max(mx, p.sensory.vfx_clutter), 0)
+    );
+    const peakCrowding = roundTo(
+      affectTimeline.reduce((mx, p) => Math.max(mx, p.sensory.visual_crowding), 0)
+    );
+    const meanMusicRes = roundTo(
+      affectTimeline.reduce((acc, p) => acc + p.sensory.music_resonance, 0) / n
+    );
+    const meanSenMult = roundTo(
+      affectTimeline.reduce((acc, p) => acc + p.sensory.sensory_pleasure_multiplier, 0) / n
+    );
+    const remFun = simRes.scores.remembered_fun_peak_end;
+    const sensoryAdjustedFun = roundTo(clamp(remFun * meanSenMult, 0.0, 100.0), 1);
+
+    let sensoryVerdict: SensoryVerdict;
+    const sensoryRecs: string[] = [];
+    if (!soma.sensory_seen) {
+      sensoryVerdict = 'NOT_INSTRUMENTED';
+      sensoryRecs.push(
+        'No sensory craft fields (hitstop_ms, audio_punch, vfx_intensity, fps, visual_clarity, vfx_clutter) were logged. Add optional Circuit #8 fields to feel kinesthetic juice and visual readability.'
+      );
+    } else {
+      if (emotionMeans.sensory_friction >= 0.32 || emotionPeaks.sensory_friction >= 0.62) {
+        sensoryVerdict = 'SENSORY_FRICTION';
+      } else if (emotionPeaks.visceral_crunch >= 0.48 && meanFluency >= 0.72 && peakCrowding < 0.38) {
+        sensoryVerdict = 'AAA_JUICE';
+      } else if (emotionMeans.aesthetic_immersion >= 0.45 && meanFluency >= 0.72 && peakCrowding < 0.35) {
+        sensoryVerdict = 'CLEAN_CRAFT';
+      } else {
+        sensoryVerdict = 'FLAT_DRY';
+      }
+
+      if (peakCrowding >= 0.38 || peakVfxClutter >= 0.62) {
+        sensoryRecs.push(
+          'Reduce overlapping VFX/particle clutter and boost figure-ground luminance contrast around the player silhouette (Pelli visual crowding threshold exceeded).'
+        );
+      }
+      if (meanFluency < 0.68) {
+        sensoryRecs.push(
+          'Tighten frame pacing and input-to-photon latency (<45 ms, stable 60+ fps, low frame jitter) to remove motor sluggishness.'
+        );
+      }
+      if (soma.max_av_sync_ms > 95.0) {
+        sensoryRecs.push(
+          'Align impact SFX transients within +/-60 ms of visual hit frames to stay inside the Stein-Stanford Temporal Binding Window.'
+        );
+      }
+      if (soma.event_sensory_seen && emotionPeaks.visceral_crunch < 0.3) {
+        sensoryRecs.push(
+          'Combat/action impacts feel dry — pair crisp transient SFX (audio_punch >= 0.7) with brief hitstop (35-65 ms), micro camera impulse (0.25-0.45), and clean hit-flash VFX.'
+        );
+      }
+      if (soma.sample_sensory_seen && meanMusicRes < 0.52) {
+        sensoryRecs.push(
+          'Link music stem energy to live gameplay arousal so high-threat peaks swell and safe valleys exhale musically.'
+        );
+      }
+      if (soma.peak_shake_nausea >= 0.3) {
+        sensoryRecs.push(
+          'Cap camera impulse below 0.75 and hitstop below 120 ms — excessive shake/freeze triggers sensory nausea.'
+        );
+      }
+      if (sensoryRecs.length === 0) {
+        sensoryRecs.push(
+          'Sensory craft is cohesive: responsive kinesthetic fluency, well-bound A/V impact juice, and clean figure-ground readability.'
+        );
+      }
+    }
+
+    const sensorySummary: SensorySummary = {
+      sensory_telemetry_present: soma.sensory_seen,
+      sensory_verdict: sensoryVerdict,
+      sensory_adjusted_fun: sensoryAdjustedFun,
+      mean_kinesthetic_fluency: meanFluency,
+      peak_impact_juice: peakJuice,
+      mean_visual_clarity: meanVisClarity,
+      peak_vfx_clutter: peakVfxClutter,
+      peak_visual_crowding: peakCrowding,
+      mean_music_resonance: meanMusicRes,
+      max_av_sync_ms: roundTo(soma.max_av_sync_ms, 1),
+      mean_sensory_multiplier: meanSenMult,
+      sensory_recommendations: sensoryRecs,
+    };
+
     const scars: SomaticMarkerItem[] = [
       ...Object.entries(soma.mech_markers)
         .filter(([, v]) => v <= -0.25)
@@ -809,7 +1200,7 @@ export class SomaEngine {
     )[0][0];
 
     const reviewParts = [
-      `Playing as '${personaCfg.name}' (Remembered Fun ${simRes.scores.remembered_fun_peak_end.toFixed(1)}/100, peak pulse ${Math.round(peakHrPt?.somatic.hr_bpm ?? 72)} bpm), the session left me mostly feeling ${EMOTION_META[domOverall].label} across ${richPositive.length} positive/dramatic emotional registers.`,
+      `Playing as '${personaCfg.name}' (Remembered Fun ${remFun.toFixed(1)}/100, peak pulse ${Math.round(peakHrPt?.somatic.hr_bpm ?? 72)} bpm), the session left me mostly feeling ${EMOTION_META[domOverall].label} across ${richPositive.length} positive/dramatic emotional registers.`,
     ];
     if (peakQuit >= 0.7) {
       reviewParts.push(
@@ -839,6 +1230,26 @@ export class SomaEngine {
         'The highlight was the electric clutch tension breaking into earned triumph — my gut wants more of that arc.'
       );
     }
+    if (sensorySummary.sensory_telemetry_present) {
+      if (emotionPeaks.sensory_friction >= 0.5) {
+        reviewParts.push(
+          'Sensory friction (input lag, stutter, A/V desync, or visual VFX soup) actively disrupted my control and readability.'
+        );
+      } else if (emotionPeaks.visceral_crunch >= 0.48) {
+        reviewParts.push(
+          'Impacts felt genuinely juicy — synchronized hitstop, punchy transient audio, and clean hit VFX gave actions real physical weight.'
+        );
+      } else if (sensorySummary.sensory_verdict === 'FLAT_DRY') {
+        reviewParts.push(
+          'Mechanically functional, yet presentation felt flat and dry — impacts lacked multisensory crunch and juice.'
+        );
+      }
+      if (emotionPeaks.aesthetic_immersion >= 0.5 && emotionPeaks.sensory_friction < 0.45) {
+        reviewParts.push(
+          'Clean figure-ground clarity, smooth motion, and adaptive music energy pulled me deeper into the world.'
+        );
+      }
+    }
     if (anchors.length > 0) {
       reviewParts.push(
         `Strongest positive emotional anchors: ${anchors
@@ -850,7 +1261,7 @@ export class SomaEngine {
 
     return {
       persona: personaCfg.name,
-      remembered_fun_peak_end: simRes.scores.remembered_fun_peak_end,
+      remembered_fun_peak_end: remFun,
       emotional_summary: {
         dominant_emotion_overall: domOverall,
         dominant_emotion_label: EMOTION_META[domOverall].label,
@@ -864,6 +1275,7 @@ export class SomaEngine {
         would_rage_quit: peakQuit >= 0.7,
         quit_risk_timestamp: peakQuit >= 0.35 ? peakQuitPt.t : null,
       },
+      sensory_summary: sensorySummary,
       somatic_memory: {
         scars: scars.slice(0, 6),
         anchors: anchors.slice(0, 6),
@@ -898,6 +1310,8 @@ export class SomaEngine {
       if (pt.cognitive_modulators.impatience_quit_urge >= 0.65) score += 0.9;
       if (pt.emotions.triumph_catharsis >= 0.5 || pt.emotions.clutch_electric >= 0.5) score += 0.85;
       if (pt.emotions.unfair_betrayal >= 0.55) score += 1.0;
+      if (pt.emotions.visceral_crunch >= 0.5) score += 0.85;
+      if (pt.emotions.sensory_friction >= 0.55) score += 1.0;
       if (score > 0.35) candidates.push({ score, idx: i });
     }
 
@@ -970,6 +1384,7 @@ export class EmbodiedPlayerSession {
       records_so_far: this.records.length,
       current_felt_state: latest,
       felt_monologue: this.somaEngine.synthesizeFirstPersonBeat(latest),
+      sensory_summary: exp.sensory_summary,
       somatic_memory: exp.somatic_memory,
       remembered_fun_so_far: exp.remembered_fun_peak_end,
     };

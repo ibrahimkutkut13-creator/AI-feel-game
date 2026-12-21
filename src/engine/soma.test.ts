@@ -4,10 +4,10 @@ import { EmbodiedPlayerSession, SomaEngine } from './soma.ts';
 import { runAllInvariantTests } from './scenarios.ts';
 import { runAutonomousDemoLoop } from './demoLoop.ts';
 
-describe('FunSim v3.0 SomaEngine & Embodied Affective Architecture', () => {
-  it('passes all 15 neuro-dynamical & affective invariants', () => {
+describe('FunSim v4.0 SomaEngine, Circuit #8 Sensory Craft & Real Probes', () => {
+  it('passes all 20 neuro-dynamical, affective & sensory craft invariants', () => {
     const results = runAllInvariantTests();
-    assert.equal(results.length, 15);
+    assert.equal(results.length, 20);
     const failed = results.filter((r) => !r.passed);
     assert.equal(
       failed.length,
@@ -69,11 +69,11 @@ describe('FunSim v3.0 SomaEngine & Embodied Affective Architecture', () => {
     assert.ok(expV3.first_person_review.length > 40);
   });
 
-  it('forwards calibrated EngineWeights into SomaEngine and covers all 7 circuits in SCIENTIFIC_CITATIONS', async () => {
+  it('forwards calibrated EngineWeights into SomaEngine and covers all 8 circuits in SCIENTIFIC_CITATIONS', async () => {
     const { DEFAULT_WEIGHTS } = await import('./funsim.ts');
     const { SCIENTIFIC_CITATIONS } = await import('./citations.ts');
-    assert.ok(SCIENTIFIC_CITATIONS.length >= 12);
-    for (const circuitNum of [1, 2, 3, 4, 5, 6, 7]) {
+    assert.ok(SCIENTIFIC_CITATIONS.length >= 17);
+    for (const circuitNum of [1, 2, 3, 4, 5, 6, 7, 8]) {
       assert.ok(
         SCIENTIFIC_CITATIONS.some((c) => c.circuit.includes(`Circuit #${circuitNum}`)),
         `Missing peer-reviewed citation for Circuit #${circuitNum}`
@@ -93,5 +93,57 @@ describe('FunSim v3.0 SomaEngine & Embodied Affective Architecture', () => {
       rTuned.remembered_fun_peak_end > rBase.remembered_fun_peak_end,
       `Expected calibrated weights to raise Remembered Fun (${rTuned.remembered_fun_peak_end} vs ${rBase.remembered_fun_peak_end})`
     );
+  });
+
+  it('extracts real psychophysical metrics from pixel frames and PCM audio via sensoryProbe', async () => {
+    const { probeImagePixels, probeAudioSamples } = await import('./sensoryProbe.ts');
+
+    // 1. Clean high-contrast silhouette frame vs noisy visual-soup frame
+    const w = 64;
+    const h = 64;
+    const clean = new Uint8ClampedArray(w * h * 4);
+    const soup = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const inCenter = x >= 20 && x < 44 && y >= 18 && y < 46;
+        clean[i] = inCenter ? 235 : 22;
+        clean[i + 1] = inCenter ? 240 : 32;
+        clean[i + 2] = inCenter ? 250 : 52;
+        clean[i + 3] = 255;
+
+        const checker = (x + y) % 2 === 0;
+        soup[i] = checker ? 255 : 0;
+        soup[i + 1] = (x * 37 + y * 13) % 255;
+        soup[i + 2] = checker ? 10 : 255;
+        soup[i + 3] = 255;
+      }
+    }
+    const cleanRes = probeImagePixels(clean, w, h);
+    const soupRes = probeImagePixels(soup, w, h);
+    assert.ok(cleanRes.visual_clarity > soupRes.visual_clarity + 0.35);
+    assert.ok(soupRes.vfx_clutter > cleanRes.vfx_clutter + 0.45);
+    assert.equal(soupRes.verdict, 'VISUAL_SOUP_CROWDED');
+
+    // 2. Juicy sub-bass transient hit vs flat quiet sine beep
+    const sr = 22050;
+    const len = Math.floor(sr * 0.25);
+    const juicyWav = new Float32Array(len);
+    const flatWav = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      const env = Math.exp(-t * 28.0);
+      const pitch = 140 * Math.exp(-t * 22.0) + 55;
+      juicyWav[i] = Math.min(0.95, 0.92 * env * Math.sin(2 * Math.PI * pitch * t));
+      flatWav[i] = 0.08 * Math.sin(2 * Math.PI * 880 * t);
+    }
+    const juicySfx = probeAudioSamples(juicyWav, sr);
+    const flatSfx = probeAudioSamples(flatWav, sr);
+    assert.ok(
+      juicySfx.audio_punch > flatSfx.audio_punch + 0.4,
+      `Expected juicy audio_punch (${juicySfx.audio_punch}) >> flat (${flatSfx.audio_punch})`
+    );
+    assert.equal(juicySfx.verdict, 'PUNCHY_JUICY_HIT');
+    assert.equal(flatSfx.verdict, 'FLAT_WEAK_SFX');
   });
 });

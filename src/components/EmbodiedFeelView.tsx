@@ -11,6 +11,7 @@ import {
 import { SCENARIOS } from '../engine/scenarios';
 import type { EngineWeights, PersonaKey, TelemetryRecord } from '../engine/types';
 import { PERSONA_LABELS, type Lang } from '../i18n/labels';
+import { SensoryProbeCard } from './SensoryProbeCard';
 
 interface EmbodiedFeelViewProps {
   activeRecords: TelemetryRecord[];
@@ -27,6 +28,8 @@ const POSITIVE_KEYS: EmotionKey[] = [
   'flow_locked_in',
   'clutch_electric',
   'triumph_catharsis',
+  'visceral_crunch',
+  'aesthetic_immersion',
   'awe_wonder',
   'curiosity_pull',
   'dread_suspense',
@@ -35,6 +38,7 @@ const POSITIVE_KEYS: EmotionKey[] = [
 
 const NEGATIVE_KEYS: EmotionKey[] = [
   'unfair_betrayal',
+  'sensory_friction',
   'panic_overwhelm',
   'burnout_exhaustion',
   'hollow_deja_vu',
@@ -74,6 +78,8 @@ export const EmbodiedFeelView: React.FC<EmbodiedFeelViewProps> = ({
       const interesting =
         experience.felt_beats.find(
           (b) =>
+            b.dominant_emotion === 'visceral_crunch' ||
+            b.dominant_emotion === 'sensory_friction' ||
             b.dominant_emotion === 'unfair_betrayal' ||
             b.dominant_emotion === 'clutch_electric' ||
             b.dominant_emotion === 'triumph_catharsis' ||
@@ -200,13 +206,13 @@ export const EmbodiedFeelView: React.FC<EmbodiedFeelViewProps> = ({
           <div className="max-w-2xl">
             <h1 className="text-base font-semibold text-slate-900">
               {lang === 'ar'
-                ? 'محرك الشعور الداخلي SomaEngine v3.0 — التجربة الشعورية الحية للذكاء الاصطناعي'
-                : 'SomaEngine v3.0 — Embodied Interoceptive Emotion Core'}
+                ? 'محرك الشعور الداخلي والحسي SomaEngine v4.0 — التجربة الشعورية والـ Juice'
+                : 'SomaEngine v4.0 — Embodied Interoceptive & Multisensory Craft Core'}
             </h1>
             <p className="text-xs text-slate-600 mt-1 leading-relaxed">
               {lang === 'ar'
-                ? 'الدائرتان #6 و #7 (الاستدلال النشط -dFE/dt، نبض القلب وتوتر العضلات، 12 شعوراً، وذاكرة العلامات الجسدية لداماسيو) تتيح لنموذج الذكاء الاصطناعي عيش مشاعر اللعبة لحظة بلحظة.'
-                : 'Circuits #6 & #7 (Active Inference -dFE/dt, Autonomic HR/HRV, 3D PAD, 12 Game Emotions, Damasio Somatic Markers & Cognitive Modulators) let an AI coding model literally relive and feel your game beat-by-beat.'}
+                ? 'الدوائر #6 و #7 و #8 (الاستدلال النشط -dFE/dt، نبض القلب، 15 شعوراً، علامات داماسيو، وعمق الـ Juice والصوت والوضوح البصري وسلاسة الإطارات) تتيح لنموذج الذكاء الاصطناعي عيش لعبته حرفياً.'
+                : 'Circuits #6, #7 & #8 (Active Inference -dFE/dt, Autonomic HR/HRV, 3D PAD, 15 Game Emotions, Damasio Somatic Markers & Multisensory Juice/Craft) let an AI coding model feel both gameplay structure and audiovisual kinesthetics.'}
             </p>
           </div>
 
@@ -252,11 +258,19 @@ export const EmbodiedFeelView: React.FC<EmbodiedFeelViewProps> = ({
               demo_build_v3 (Enhanced)
             </button>
             {SCENARIOS.filter((s) =>
-              ['clutch_duel', 'toxic_injection', 'reskinned_clones', 'fair_boss', 'sawtooth_ideal'].includes(s.key)
+              [
+                'juicy_combat',
+                'dry_prototype',
+                'visual_soup_lag',
+                'clutch_duel',
+                'toxic_injection',
+                'reskinned_clones',
+              ].includes(s.key)
             ).map((sc) => (
               <button
                 key={sc.key}
                 type="button"
+                data-testid={`preset-${sc.key}`}
                 onClick={() => onSelectScenario(sc.key)}
                 className="px-2.5 py-1 text-xs border border-slate-200 rounded hover:border-blue-600 hover:text-blue-700 bg-white"
               >
@@ -680,15 +694,15 @@ export const EmbodiedFeelView: React.FC<EmbodiedFeelViewProps> = ({
 
         {/* Right: 12-Emotion Activation Matrix + PAD Phase Plane */}
         <div className="xl:col-span-6 space-y-6">
-          {/* 12 Orthogonal Game Emotions */}
+          {/* 15 Orthogonal Game Emotions */}
           <section className="bg-white border border-slate-200 rounded-lg p-4">
             <div className="flex items-baseline justify-between pb-3 border-b border-slate-100">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
-                  {lang === 'ar' ? 'مصفوفة المشاعر الـ 12 اللحظية' : '12-Emotion Live Activation Matrix'}
+                  {lang === 'ar' ? 'مصفوفة المشاعر الـ 15 اللحظية (بما فيها الـ Juice والاحتكاك الحسي)' : '15-Emotion Live Activation Matrix'}
                 </h2>
                 <p className="text-[11px] font-mono text-slate-500 mt-0.5">
-                  Palette richness: {experience.emotional_summary.emotional_palette_count} / 7 positive/dramatic registers
+                  Palette richness: {experience.emotional_summary.emotional_palette_count} / 9 positive/dramatic registers
                 </p>
               </div>
               <span className="text-xs font-mono text-slate-500 tabular-nums">t={current.t.toFixed(1)}s</span>
@@ -864,6 +878,197 @@ export const EmbodiedFeelView: React.FC<EmbodiedFeelViewProps> = ({
         </div>
       </div>
 
+      {/* Circuit #8: Multisensory Craft, Audiovisual Integration & Kinesthetic Juice Monitor */}
+      <section data-testid="sensory-craft-panel" className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+        {(() => {
+          const ss = experience.sensory_summary;
+          const sTick = current.sensory;
+          const baseFun = experience.remembered_fun_peak_end;
+          const adjDelta = ss.sensory_adjusted_fun - baseFun;
+          const verdictColor =
+            ss.sensory_verdict === 'AAA_JUICE' || ss.sensory_verdict === 'CLEAN_CRAFT'
+              ? 'text-emerald-700'
+              : ss.sensory_verdict === 'SENSORY_FRICTION'
+                ? 'text-rose-700'
+                : ss.sensory_verdict === 'FLAT_DRY'
+                  ? 'text-amber-700'
+                  : 'text-slate-500';
+          const verdictGlyph =
+            ss.sensory_verdict === 'AAA_JUICE' || ss.sensory_verdict === 'CLEAN_CRAFT'
+              ? '● '
+              : ss.sensory_verdict === 'SENSORY_FRICTION'
+                ? '✖ '
+                : '▲ ';
+
+          return (
+            <>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    {lang === 'ar'
+                      ? 'الدائرة #8: جودة الإحساس الحسي والـ Juice (الصوت · VFX · سلاسة الإطارات · تزامن الضربات)'
+                      : 'Circuit #8: Multisensory Craft & Kinesthetic Juice Monitor'}
+                  </h2>
+                  <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                    Stein-Stanford AV Sync · Pelli-Rosenholtz Crowding · Reber Fluency · Claypool Frame Pacing · Hitstop Juice
+                  </p>
+                </div>
+                <span data-testid="sensory-verdict-label" className={`text-xs font-mono font-semibold ${verdictColor}`}>
+                  {verdictGlyph}
+                  {ss.sensory_verdict}
+                </span>
+              </div>
+
+              {!ss.sensory_telemetry_present ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-md px-4 py-3 text-xs text-slate-600">
+                  <span>
+                    {lang === 'ar'
+                      ? 'هذه الجلسة لا تحتوي على حقول الدائرة #8 الحسية (وضع التوافق الكامل مع v3.0). جرّب سيناريو Juicy AAA Combat أو Visual Soup & Lag لرؤية الإحساس الحسي حيّاً.'
+                      : 'This session has no Circuit #8 sensory fields (backward-compatible structural mode). Select Juicy AAA Combat, Dry Flat Prototype, or Visual Soup & Lag above to feel sensory craft live.'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSelectScenario('juicy_combat')}
+                    className="px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded whitespace-nowrap"
+                  >
+                    {lang === 'ar' ? 'جرّب Juicy AAA Combat' : 'Load Juicy AAA Combat'}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div dir="ltr" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-left">
+                    <div className="border border-slate-200 bg-slate-50/50 rounded p-2.5">
+                      <div className="text-[10px] font-mono uppercase text-slate-500">Sensory-Adj Fun</div>
+                      <div className="text-xl font-mono font-bold text-slate-900 tabular-nums mt-0.5">
+                        {ss.sensory_adjusted_fun.toFixed(1)}
+                        <span
+                          className={`text-[11px] font-semibold ml-1 ${
+                            adjDelta >= 0.5 ? 'text-emerald-700' : adjDelta <= -0.5 ? 'text-rose-700' : 'text-slate-400'
+                          }`}
+                        >
+                          ({adjDelta >= 0 ? '+' : ''}
+                          {adjDelta.toFixed(1)})
+                        </span>
+                      </div>
+                    </div>
+                    <div className="border border-slate-200 bg-slate-50/50 rounded p-2.5">
+                      <div className="text-[10px] font-mono uppercase text-slate-500">Peak Impact Juice</div>
+                      <div className="text-xl font-mono font-bold text-indigo-700 tabular-nums mt-0.5">
+                        {Math.round(ss.peak_impact_juice * 100)}%
+                      </div>
+                    </div>
+                    <div className="border border-slate-200 bg-slate-50/50 rounded p-2.5">
+                      <div className="text-[10px] font-mono uppercase text-slate-500">Kinesthetic Fluency</div>
+                      <div className="text-xl font-mono font-bold text-emerald-700 tabular-nums mt-0.5">
+                        {Math.round(ss.mean_kinesthetic_fluency * 100)}%
+                      </div>
+                    </div>
+                    <div className="border border-slate-200 bg-slate-50/50 rounded p-2.5">
+                      <div className="text-[10px] font-mono uppercase text-slate-500">Visual Clarity</div>
+                      <div className="text-xl font-mono font-bold text-teal-700 tabular-nums mt-0.5">
+                        {Math.round(ss.mean_visual_clarity * 100)}%
+                      </div>
+                    </div>
+                    <div className="border border-slate-200 bg-slate-50/50 rounded p-2.5">
+                      <div className="text-[10px] font-mono uppercase text-slate-500">Peak Crowding</div>
+                      <div
+                        className={`text-xl font-mono font-bold tabular-nums mt-0.5 ${
+                          ss.peak_visual_crowding >= 0.45 ? 'text-rose-700' : 'text-slate-800'
+                        }`}
+                      >
+                        {Math.round(ss.peak_visual_crowding * 100)}%
+                      </div>
+                    </div>
+                    <div className="border border-slate-200 bg-slate-50/50 rounded p-2.5">
+                      <div className="text-[10px] font-mono uppercase text-slate-500">Max AV Desync</div>
+                      <div
+                        className={`text-xl font-mono font-bold tabular-nums mt-0.5 ${
+                          ss.max_av_sync_ms > 80 ? 'text-rose-700' : 'text-slate-800'
+                        }`}
+                      >
+                        {Math.round(ss.max_av_sync_ms)}
+                        <span className="text-[11px] font-normal text-slate-400 ml-0.5">ms</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Live Playhead Sensory Channels */}
+                  <div dir="ltr" className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 text-left">
+                    {[
+                      {
+                        label: `Live Impact Juice (t=${current.t.toFixed(1)}s)`,
+                        value: sTick.impact_juice,
+                        display: `${Math.round(sTick.impact_juice * 100)}%`,
+                        color: '#4F46E5',
+                      },
+                      {
+                        label: `Live Kinesthetic Fluency (${Math.round(sTick.fps)} fps · ${Math.round(sTick.input_latency_ms)}ms lag)`,
+                        value: sTick.kinesthetic_fluency,
+                        display: `${Math.round(sTick.kinesthetic_fluency * 100)}%`,
+                        color: sTick.kinesthetic_fluency >= 0.7 ? '#059669' : '#D97706',
+                      },
+                      {
+                        label: 'Audiovisual Cohesion & Aesthetic Fluency',
+                        value: sTick.audiovisual_cohesion,
+                        display: `${Math.round(sTick.audiovisual_cohesion * 100)}%`,
+                        color: '#0D9488',
+                      },
+                      {
+                        label: `Visual Crowding / VFX Soup (clutter ${Math.round(sTick.vfx_clutter * 100)}%)`,
+                        value: sTick.visual_crowding,
+                        display: `${Math.round(sTick.visual_crowding * 100)}%`,
+                        color: sTick.visual_crowding >= 0.45 ? '#DC2626' : '#64748B',
+                      },
+                      {
+                        label: 'AV Temporal Binding Window Sync',
+                        value: sTick.av_sync_binding,
+                        display: `${Math.round(sTick.av_sync_binding * 100)}%`,
+                        color: sTick.av_sync_binding >= 0.7 ? '#2563EB' : '#DC2626',
+                      },
+                      {
+                        label: 'Adaptive Music Emotional Resonance',
+                        value: sTick.music_resonance,
+                        display: `${Math.round(sTick.music_resonance * 100)}%`,
+                        color: '#7C3AED',
+                      },
+                    ].map((row) => (
+                      <div key={row.label} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-700">{row.label}</span>
+                          <span className="font-mono font-semibold tabular-nums text-slate-900">{row.display}</span>
+                        </div>
+                        <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-150"
+                            style={{ width: `${Math.round(row.value * 100)}%`, backgroundColor: row.color }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {ss.sensory_recommendations.length > 0 && (
+                    <div dir="ltr" className="bg-slate-50 border border-slate-200 rounded-md px-4 py-3 space-y-1 text-left">
+                      <div className="text-[11px] font-mono uppercase text-slate-500 font-semibold">
+                        Circuit #8 Sensory Craft Diagnosis
+                      </div>
+                      <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
+                        {ss.sensory_recommendations.map((rec, i) => (
+                          <li key={i}>{rec}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          );
+        })()}
+      </section>
+
+      {/* Real Zero-Dependency Frame & Audio Sensory Probe */}
+      <SensoryProbeCard lang={lang} />
+
       {/* First-Person Embodied Review & Chronological Felt Beats */}
       <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-slate-100">
@@ -935,11 +1140,11 @@ export const EmbodiedFeelView: React.FC<EmbodiedFeelViewProps> = ({
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
                 {lang === 'ar'
-                  ? 'المرجعية العلمية المحكَّمة (7 دوائر عصبية-شعورية · 12 دراسة منشورة)'
-                  : 'Peer-Reviewed Scientific Foundation (7 Neuro-Affective Circuits · 12 Studies)'}
+                  ? `المرجعية العلمية المحكَّمة (8 دوائر عصبية-شعورية وحسية · ${SCIENTIFIC_CITATIONS.length} دراسة منشورة)`
+                  : `Peer-Reviewed Scientific Foundation (8 Neuro-Affective & Multisensory Circuits · ${SCIENTIFIC_CITATIONS.length} Studies)`}
               </h2>
               <p className="text-[11px] font-mono text-slate-500 mt-0.5">
-                PNAS · Science · Nature · PLoS Comput. Biol. · Neural Computation · Annu. Rev. Neurosci. · JPSP
+                Nature Rev. Neurosci. · PNAS · Science · Nature · Behav. Brain Sci. · PLoS Comput. Biol. · ACM CHI · Psych. Rev.
               </p>
             </div>
           </div>

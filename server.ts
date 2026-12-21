@@ -6,6 +6,7 @@ import { parseJSONL, serializeJSONL } from './src/engine/adapters.ts';
 import { runAutonomousDemoLoop } from './src/engine/demoLoop.ts';
 import type { LoopIterationEntry } from './src/engine/demoLoop.ts';
 import { runAllInvariantTests } from './src/engine/scenarios.ts';
+import { probeAudioSamples, probeImagePixels } from './src/engine/sensoryProbe.ts';
 import { EmbodiedPlayerSession, SomaEngine } from './src/engine/soma.ts';
 import type {
   PersonaKey,
@@ -172,7 +173,7 @@ export function createApiApp(): express.Express {
       .filter((f) => f.endsWith('.jsonl'));
     res.json({
       ok: true,
-      engine: 'FunSim v2.0',
+      engine: 'FunSim v4.0 (8-Circuit SomaEngine)',
       sessionsCount: files.length,
       loopIterationsCount: readLoopHistory().length,
     });
@@ -447,6 +448,74 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.post('/api/embody/probe-sensory', (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const mode = body.mode;
+      if (mode === 'audio') {
+        if (!Array.isArray(body.samples) || body.samples.length < 16) {
+          throw new Error('samples must be a numeric array with at least 16 PCM values.');
+        }
+        if (body.samples.length > 441000) {
+          throw new Error('samples exceeds max limit of 441,000 samples (10s @ 44.1kHz).');
+        }
+        const sampleRate =
+          typeof body.sampleRate === 'number' && Number.isFinite(body.sampleRate)
+            ? Math.round(body.sampleRate)
+            : 44100;
+        if (sampleRate < 8000 || sampleRate > 192000) {
+          throw new Error('sampleRate must be between 8000 and 192000 Hz.');
+        }
+        const pcm = new Float32Array(body.samples.length);
+        for (let i = 0; i < body.samples.length; i++) {
+          const v = Number(body.samples[i]);
+          if (!Number.isFinite(v)) throw new Error('samples must contain only finite numbers.');
+          pcm[i] = Math.max(-1, Math.min(1, v));
+        }
+        const result = probeAudioSamples(pcm, sampleRate);
+        res.json({
+          mode: 'audio',
+          result,
+          event_fields: { audio_punch: result.audio_punch },
+          sample_fields: { audio_clarity: result.audio_clarity },
+        });
+        return;
+      }
+
+      if (mode === 'frame') {
+        const width = typeof body.width === 'number' ? Math.round(body.width) : 0;
+        const height = typeof body.height === 'number' ? Math.round(body.height) : 0;
+        if (width < 2 || height < 2 || width > 320 || height > 320) {
+          throw new Error('Frame probe width and height must each be between 2 and 320 pixels.');
+        }
+        if (!Array.isArray(body.rgba) || body.rgba.length !== width * height * 4) {
+          throw new Error('rgba must be an array of exact length width * height * 4.');
+        }
+        const rgba = new Uint8ClampedArray(body.rgba.length);
+        for (let i = 0; i < body.rgba.length; i++) {
+          const v = Number(body.rgba[i]);
+          if (!Number.isFinite(v)) throw new Error('rgba must contain only finite numbers.');
+          rgba[i] = Math.max(0, Math.min(255, Math.round(v)));
+        }
+        const result = probeImagePixels(rgba, width, height);
+        res.json({
+          mode: 'frame',
+          result,
+          sample_fields: {
+            visual_clarity: result.visual_clarity,
+            vfx_clutter: result.vfx_clutter,
+            art_cohesion: result.art_cohesion,
+          },
+        });
+        return;
+      }
+
+      throw new Error('mode must be "audio" or "frame".');
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Sensory probe failed.' });
+    }
+  });
+
   app.delete('/api/embody/:id', (req, res) => {
     try {
       const sessionId = assertSafeSessionId(req.params.id);
@@ -480,7 +549,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`FunSim v2.0 Agent API & Visual Workbench listening on http://0.0.0.0:${PORT}`);
+    console.log(`FunSim v4.0 Agent API & Visual Workbench listening on http://0.0.0.0:${PORT}`);
   });
 }
 

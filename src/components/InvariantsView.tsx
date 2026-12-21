@@ -31,13 +31,13 @@ export const InvariantsView: React.FC<InvariantsViewProps> = ({
         <div>
           <h2 className="text-base font-semibold text-slate-900">
             {lang === 'ar'
-              ? `مصفوفة اختبارات الصمود العصبية-الشعورية (${results.length} اختباراً · FunSim v3.0)`
-              : `${results.length} Neuro-Affective & Interoceptive Invariants (FunSim v3.0)`}
+              ? `مصفوفة اختبارات الصمود العصبية-الحسية (${results.length} اختباراً · FunSim v4.0)`
+              : `${results.length} Neuro-Affective & Sensory Craft Invariants (FunSim v4.0)`}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {lang === 'ar'
-              ? 'تشغيل حيّ وحتمي لجميع الثوابت الـ 15 بما فيها FlyBloom (#9) و Clutch (#10) ودوائر الشعور الداخلي SomaEngine (#11–#15).'
-              : 'Live deterministic verification of all 15 invariants: 5 core neuro-circuits (#1–#10) plus SomaEngine Affective, Damasio Somatic Markers & Active Inference (#11–#15).'}
+              ? 'تشغيل حيّ وحتمي لجميع الثوابت الـ 20 بما فيها الدوائر الخمس (#1–#10) و SomaEngine (#11–#15) والدائرة #8 للـ Juice والصوت والوضوح البصري (#16–#20).'
+              : 'Live deterministic verification of all 20 invariants: 5 core neuro-circuits (#1–#10), SomaEngine Affective & Damasio Markers (#11–#15), and Circuit #8 Multisensory Craft & Juice (#16–#20).'}
           </p>
         </div>
 

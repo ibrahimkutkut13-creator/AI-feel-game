@@ -140,10 +140,85 @@ def make_clutch_vs_apathy() -> tuple[list[dict], list[dict]]:
     return clutch, apathy
 
 
+def make_juicy_combat() -> list[dict]:
+    recs = []
+    strikes = [
+        ("heavy_slash", 0.84, 0.85, 0.72),
+        ("parry_riposte", 0.90, 0.92, 0.82),
+        ("dash_cleave", 0.78, 0.80, 0.68),
+        ("breaker_slam", 0.92, 0.94, 0.84),
+    ]
+    idx = 0
+    for s in range(72):
+        t = s * 0.5
+        in_valley = 14.0 <= t < 20.0
+        recs.append({
+            "kind": "sample", "t": t,
+            "zone": "sanctum_breather" if in_valley else "crimson_courtyard",
+            "tempo": 0.24 if in_valley else 0.72,
+            "threat": 0.06 if in_valley else 0.56,
+            "input_rate": 0.22 if in_valley else 0.78,
+            "fps": 60.0, "frame_jitter_ms": 1.2, "input_latency_ms": 22.0,
+            "anim_smoothness": 0.92, "visual_clarity": 0.88,
+            "vfx_clutter": 0.08 if in_valley else 0.22,
+            "art_cohesion": 0.88, "music_energy": 0.22 if in_valley else 0.72,
+            "audio_clarity": 0.90,
+        })
+        if not in_valley and s > 0 and s % 6 == 0:
+            mech, inten, outc, diff = strikes[idx % len(strikes)]
+            recs.append({
+                "kind": "event", "t": t, "zone": "crimson_courtyard",
+                "type": "challenge_win", "mechanic": mech,
+                "intensity": inten, "outcome": outc, "difficulty": diff, "agency_coherence": 0.94,
+                "hitstop_ms": 52.0, "camera_impulse": 0.36, "vfx_intensity": 0.84,
+                "audio_punch": 0.90, "av_sync_ms": 14.0, "haptic_kick": 0.65,
+            })
+            idx += 1
+    return recs
+
+
+def make_dry_prototype() -> list[dict]:
+    out = []
+    for r in make_juicy_combat():
+        if r["kind"] == "sample":
+            out.append({
+                **r,
+                "fps": 60.0, "frame_jitter_ms": 1.2, "input_latency_ms": 24.0,
+                "anim_smoothness": 0.52, "visual_clarity": 0.54, "vfx_clutter": 0.05,
+                "art_cohesion": 0.28, "music_energy": 0.0, "audio_clarity": 0.58,
+            })
+        else:
+            out.append({
+                **r,
+                "hitstop_ms": 0.0, "camera_impulse": 0.0, "vfx_intensity": 0.05,
+                "audio_punch": 0.08, "av_sync_ms": 18.0, "haptic_kick": 0.0,
+            })
+    return out
+
+
+def make_visual_soup_lag() -> list[dict]:
+    out = []
+    for r in make_juicy_combat():
+        if r["kind"] == "sample":
+            out.append({
+                **r,
+                "fps": 24.0, "frame_jitter_ms": 14.5, "input_latency_ms": 138.0,
+                "anim_smoothness": 0.32, "visual_clarity": 0.22, "vfx_clutter": 0.90,
+                "art_cohesion": 0.28, "music_energy": 0.14, "audio_clarity": 0.35,
+            })
+        else:
+            out.append({
+                **r,
+                "hitstop_ms": 48.0, "camera_impulse": 0.96, "vfx_intensity": 0.95,
+                "audio_punch": 0.85, "av_sync_ms": 215.0, "haptic_kick": 0.50,
+            })
+    return out
+
+
 def run_all_tests() -> None:
     sim = FunSimulator()
     bal = PERSONAS["balanced"]
-    print("=== Running FunSim v3.0 (15 Neuro-Affective & Interoceptive Invariant Tests) ===\n")
+    print("=== Running FunSim v4.0 (20 Neuro-Affective & Sensory Craft Invariant Tests) ===\n")
 
     # 1: Sawtooth Ideal
     r1 = sim.simulate(make_sawtooth_ideal(), bal)
@@ -218,7 +293,10 @@ def run_all_tests() -> None:
     print(f"[PASS 10] Basal Ganglia Clutch  -> Peak Clutch={r10_c['scores']['peak_clutch_tension']} | Clutch Fun={r10_c['scores']['mean_fun']} vs Apathy={r10_a['scores']['mean_fun']}")
 
     # --- FunSim v3.0 SomaEngine Affective & Interoceptive Invariants (#11 - #15) ---
-    from soma import SomaEngine
+    try:
+        from .soma import SomaEngine
+    except ImportError:
+        from soma import SomaEngine
     soma_eng = SomaEngine()
 
     # 11: Good Suspenseful Dread vs. Toxic Unfair Betrayal
@@ -254,7 +332,7 @@ def run_all_tests() -> None:
         elif 12.5 <= t <= 24.0:
             zone, threat = "safe_hall", 0.15
         else:
-            zone, threat = "scar_zone", 0.25  # Re-entry with NO new damage events!
+            zone, threat = "scar_zone", 0.25
         scar_recs.append({"kind": "sample", "t": t, "zone": zone, "tempo": 0.45, "threat": threat, "input_rate": 0.55})
         if t in (6.0, 8.0, 10.0):
             scar_recs.append({
@@ -334,8 +412,77 @@ def run_all_tests() -> None:
     )
     print(f"[PASS 15] Cognitive Coupling    -> Sawtooth Flow={saw_flow:.2f}, Quit={saw_quit:.2f}, Palette={saw_palette} | Burnout Quit={burn_quit:.2f}")
 
-    print("\nALL 15 NEURO-AFFECTIVE & INTEROCEPTIVE INVARIANT TESTS PASSED.")
+    # --- FunSim v4.0 Circuit #8 Sensory Craft & Kinesthetic Juice Invariants (#16 - #20) ---
+    juicy_recs = make_juicy_combat()
+    dry_recs = make_dry_prototype()
+    exp_juicy = soma_eng.analyze_experience(juicy_recs, "balanced")
+    exp_dry = soma_eng.analyze_experience(dry_recs, "balanced")
+
+    # 16: Dry Cube vs Juicy Hit (Stein-Stanford Multisensory Superadditivity)
+    juicy_crunch = exp_juicy["emotional_summary"]["emotion_peaks"]["visceral_crunch"]
+    dry_crunch = exp_dry["emotional_summary"]["emotion_peaks"]["visceral_crunch"]
+    assert (
+        juicy_crunch >= 0.65
+        and dry_crunch <= 0.15
+        and exp_juicy["sensory_summary"]["sensory_verdict"] == "AAA_JUICE"
+        and exp_dry["sensory_summary"]["sensory_verdict"] == "FLAT_DRY"
+        and exp_juicy["sensory_summary"]["sensory_adjusted_fun"] > exp_dry["sensory_summary"]["sensory_adjusted_fun"] + 6.0
+    ), f"juicy={juicy_crunch}, dry={dry_crunch}, verdicts={exp_juicy['sensory_summary']['sensory_verdict']}/{exp_dry['sensory_summary']['sensory_verdict']}"
+    print(f"[PASS 16] Dry vs Juicy Hit      -> Juicy Crunch={juicy_crunch:.2f} ({exp_juicy['sensory_summary']['sensory_verdict']}) vs Dry={dry_crunch:.2f} ({exp_dry['sensory_summary']['sensory_verdict']})")
+
+    # 17: Temporal Binding Window (14ms Synced vs 220ms Desynced A/V)
+    desync_recs = [{**r, "av_sync_ms": 220.0} if r["kind"] == "event" else r for r in juicy_recs]
+    exp_desync = soma_eng.analyze_experience(desync_recs, "balanced")
+    desync_crunch = exp_desync["emotional_summary"]["emotion_peaks"]["visceral_crunch"]
+    desync_fric = exp_desync["emotional_summary"]["emotion_peaks"]["sensory_friction"]
+    assert juicy_crunch > desync_crunch + 0.45 and desync_fric >= 0.55, f"desync_crunch={desync_crunch}, fric={desync_fric}"
+    print(f"[PASS 17] Temporal Binding TBW  -> 14ms Sync Crunch={juicy_crunch:.2f} vs 220ms Desync Crunch={desync_crunch:.2f}, Friction={desync_fric:.2f}")
+
+    # 18: Visual Soup / Pelli Crowding Trap
+    soup_recs = [{**r, "vfx_clutter": 0.90, "visual_clarity": 0.22} if r["kind"] == "sample" else r for r in juicy_recs]
+    exp_soup = soma_eng.analyze_experience(soup_recs, "balanced")
+    soup_crowd = exp_soup["sensory_summary"]["peak_visual_crowding"]
+    soup_fric = exp_soup["emotional_summary"]["emotion_peaks"]["sensory_friction"]
+    soup_crunch = exp_soup["emotional_summary"]["emotion_peaks"]["visceral_crunch"]
+    assert soup_crowd >= 0.70 and soup_fric >= 0.60 and soup_crunch < juicy_crunch - 0.35, (
+        f"crowd={soup_crowd}, fric={soup_fric}, soup_crunch={soup_crunch}"
+    )
+    print(f"[PASS 18] Visual Soup Crowding  -> Crowding={soup_crowd:.2f}, Friction={soup_fric:.2f} | Crunch crushed {juicy_crunch:.2f} -> {soup_crunch:.2f}")
+
+    # 19: Input Latency & Frame-Stutter Mud vs 60fps Fluency
+    lag_recs = [
+        {**r, "fps": 24.0, "frame_jitter_ms": 15.0, "input_latency_ms": 145.0, "anim_smoothness": 0.30}
+        if r["kind"] == "sample"
+        else r
+        for r in juicy_recs
+    ]
+    exp_lag = soma_eng.analyze_experience(lag_recs, "balanced")
+    lag_fluency = exp_lag["sensory_summary"]["mean_kinesthetic_fluency"]
+    lag_fric = exp_lag["emotional_summary"]["emotion_peaks"]["sensory_friction"]
+    clean_flow = exp_juicy["emotional_summary"]["emotion_means"]["flow_locked_in"]
+    lag_flow = exp_lag["emotional_summary"]["emotion_means"]["flow_locked_in"]
+    assert (
+        lag_fluency < 0.35
+        and lag_fric >= 0.65
+        and clean_flow > lag_flow + 0.12
+        and exp_lag["emotional_summary"]["peak_quit_urge"] > exp_juicy["emotional_summary"]["peak_quit_urge"] + 0.15
+    ), f"lag_fluency={lag_fluency}, lag_fric={lag_fric}, flow={clean_flow}/{lag_flow}"
+    print(f"[PASS 19] Lag & Stutter Fluency -> Lag Fluency={lag_fluency:.2f}, Friction={lag_fric:.2f} | Flow {clean_flow:.2f} -> {lag_flow:.2f}")
+
+    # 20: Art Cohesion & Adaptive Music Resonance -> Aesthetic Immersion
+    juicy_imm = exp_juicy["emotional_summary"]["emotion_peaks"]["aesthetic_immersion"]
+    juicy_imm_mean = exp_juicy["emotional_summary"]["emotion_means"]["aesthetic_immersion"]
+    dry_imm_mean = exp_dry["emotional_summary"]["emotion_means"]["aesthetic_immersion"]
+    juicy_music = exp_juicy["sensory_summary"]["mean_music_resonance"]
+    dry_music = exp_dry["sensory_summary"]["mean_music_resonance"]
+    assert juicy_imm >= 0.65 and juicy_imm_mean > dry_imm_mean + 0.30 and juicy_music > dry_music + 0.25, (
+        f"imm={juicy_imm}, means={juicy_imm_mean}/{dry_imm_mean}, music={juicy_music}/{dry_music}"
+    )
+    print(f"[PASS 20] Aesthetic Immersion   -> Peak={juicy_imm:.2f} (Mean {juicy_imm_mean:.2f} vs Dry {dry_imm_mean:.2f}) | Music Sync={juicy_music:.2f}")
+
+    print("\nALL 20 NEURO-AFFECTIVE & SENSORY CRAFT INVARIANT TESTS PASSED.")
 
 
 if __name__ == "__main__":
     run_all_tests()
+
